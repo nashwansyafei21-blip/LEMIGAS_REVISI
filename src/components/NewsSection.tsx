@@ -31,11 +31,11 @@ export const NewsSection: React.FC = () => {
         {/* Section Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between mb-8 gap-4">
           <div>
-            <div className="inline-flex items-center space-x-1.5 text-xs font-bold uppercase tracking-wider text-blue-900 bg-blue-100/70 px-3 py-1 rounded-full mb-2">
-              <Newspaper className="w-3.5 h-3.5 text-blue-800" />
+            <div className="inline-flex items-center space-x-1.5 text-xs font-bold uppercase tracking-wider text-amber-900 bg-amber-100/80 px-3 py-1 rounded-full mb-2">
+              <Newspaper className="w-3.5 h-3.5 text-amber-800" />
               <span>Kabar Terkini & Siaran Pers ESDM</span>
             </div>
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0B2545] tracking-tight">
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-neutral-900 tracking-tight">
               Informasi & Berita Seputar LEMIGAS
             </h2>
             <p className="text-slate-600 text-xs sm:text-sm mt-1 max-w-xl">
@@ -51,8 +51,8 @@ export const NewsSection: React.FC = () => {
                 onClick={() => setSelectedCategory(cat)}
                 className={`px-3 py-1.5 rounded-lg font-semibold transition-colors ${
                   selectedCategory === cat
-                    ? 'bg-[#0B2545] text-amber-300'
-                    : 'bg-white hover:bg-slate-200 text-slate-700 border border-slate-200'
+                    ? 'bg-[#FFE100] text-neutral-950 font-bold'
+                    : 'bg-white hover:bg-amber-50 text-slate-700 border border-slate-200'
                 }`}
               >
                 {cat === 'all' ? 'Semua Kategori' : cat}
@@ -67,7 +67,7 @@ export const NewsSection: React.FC = () => {
             <div
               key={news.id}
               onClick={() => setReadingArticle(news)}
-              className="bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-xs hover:shadow-xl transition-all duration-300 flex flex-col justify-between cursor-pointer group"
+              className="bg-white rounded-2xl overflow-hidden border border-slate-200 hover:border-amber-500 shadow-xs hover:shadow-xl transition-all duration-300 flex flex-col justify-between cursor-pointer group"
             >
               <div>
                 {/* News Thumbnail */}
@@ -77,7 +77,7 @@ export const NewsSection: React.FC = () => {
                     alt={news.title}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                   />
-                  <div className="absolute top-2.5 left-2.5 bg-[#0B2545]/90 text-amber-300 text-[10px] font-bold px-2 py-0.5 rounded-full backdrop-blur-xs">
+                  <div className="absolute top-2.5 left-2.5 bg-neutral-900/90 text-[#FFE100] text-[10px] font-bold px-2 py-0.5 rounded-full backdrop-blur-xs">
                     {news.category}
                   </div>
                 </div>
@@ -91,7 +91,7 @@ export const NewsSection: React.FC = () => {
                     <span>{news.readTime}</span>
                   </div>
 
-                  <h3 className="font-bold text-slate-900 text-sm leading-snug group-hover:text-blue-900 transition-colors line-clamp-2">
+                  <h3 className="font-bold text-slate-900 text-sm leading-snug group-hover:text-amber-800 transition-colors line-clamp-2">
                     {news.title}
                   </h3>
 
@@ -103,7 +103,7 @@ export const NewsSection: React.FC = () => {
 
               {/* Card Footer */}
               <div className="p-4 sm:p-5 pt-0">
-                <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-blue-900">
+                <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-amber-800">
                   <span>Baca Selengkapnya</span>
                   <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
                 </div>
@@ -160,7 +160,7 @@ export const NewsSection: React.FC = () => {
                 <span className="text-slate-500">Kementerian ESDM &bull; Ditjen Migas</span>
                 <button
                   onClick={() => setReadingArticle(null)}
-                  className="px-4 py-2 rounded-lg font-bold bg-[#0B2545] hover:bg-blue-800 text-amber-300"
+                  className="px-4 py-2 rounded-lg font-bold bg-[#FFE100] hover:bg-amber-400 text-neutral-950"
                 >
                   Tutup Berita
                 </button>

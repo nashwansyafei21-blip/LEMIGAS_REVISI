@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { TARIFF_PARAMETERS } from '../data/lemigasData';
 import { TestParameter } from '../types';
+import { downloadQuotationPdf } from '../utils/pdfGenerator';
 
 interface TarifCalculatorSectionProps {
   onOpenSampleTracker?: () => void;
@@ -79,11 +80,11 @@ export const TarifCalculatorSection: React.FC<TarifCalculatorSectionProps> = ({
       <div className="max-w-7xl mx-auto px-4 sm:px-8">
         {/* Header */}
         <div className="text-center max-w-3xl mx-auto mb-10">
-          <div className="inline-flex items-center space-x-1.5 text-xs font-bold uppercase tracking-wider text-blue-900 bg-blue-50 px-3.5 py-1 rounded-full mb-3 border border-blue-200">
-            <Calculator className="w-3.5 h-3.5 text-amber-500" />
+          <div className="inline-flex items-center space-x-1.5 text-xs font-bold uppercase tracking-wider text-amber-900 bg-amber-50 px-3.5 py-1 rounded-full mb-3 border border-amber-200">
+            <Calculator className="w-3.5 h-3.5 text-amber-600" />
             <span>Transparansi Tarif BLU LEMIGAS</span>
           </div>
-          <h2 className="text-3xl sm:text-4xl font-extrabold text-[#0B2545] tracking-tight">
+          <h2 className="text-3xl sm:text-4xl font-extrabold text-neutral-900 tracking-tight">
             Kalkulator Simulasi Biaya Pengujian
           </h2>
           <p className="text-slate-600 text-xs sm:text-sm mt-2">
@@ -106,7 +107,7 @@ export const TarifCalculatorSection: React.FC<TarifCalculatorSectionProps> = ({
                     placeholder="Cari parameter uji (misal: RON, sulfur, pelumas)..."
                     value={searchParam}
                     onChange={(e) => setSearchParam(e.target.value)}
-                    className="w-full text-xs pl-9 pr-3 py-2 rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-800"
+                    className="w-full text-xs pl-9 pr-3 py-2 rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-amber-500"
                   />
                 </div>
 
@@ -114,7 +115,7 @@ export const TarifCalculatorSection: React.FC<TarifCalculatorSectionProps> = ({
                 <div className="flex items-center space-x-2 w-full sm:w-auto justify-end">
                   <button
                     onClick={selectAllFiltered}
-                    className="text-xs px-3 py-1.5 rounded-lg bg-blue-100 hover:bg-blue-200 text-blue-900 font-semibold transition-colors"
+                    className="text-xs px-3 py-1.5 rounded-lg bg-[#FFE100] hover:bg-amber-400 text-neutral-950 font-bold transition-colors"
                   >
                     Pilih Semua ({filteredTariffs.length})
                   </button>
@@ -144,8 +145,8 @@ export const TarifCalculatorSection: React.FC<TarifCalculatorSectionProps> = ({
                     onClick={() => setSelectedCategory(cat.id)}
                     className={`px-3 py-1 rounded-lg font-medium transition-colors ${
                       selectedCategory === cat.id
-                        ? 'bg-[#0B2545] text-amber-300 font-bold'
-                        : 'bg-white hover:bg-slate-200 text-slate-600 border border-slate-200'
+                        ? 'bg-[#FFE100] text-neutral-950 font-bold'
+                        : 'bg-white hover:bg-amber-50 text-slate-600 border border-slate-200'
                     }`}
                   >
                     {cat.label}
@@ -169,7 +170,7 @@ export const TarifCalculatorSection: React.FC<TarifCalculatorSectionProps> = ({
                       onClick={() => toggleSelect(tariff.id)}
                       className={`p-3.5 rounded-xl border transition-all cursor-pointer flex items-center justify-between gap-3 ${
                         isChecked
-                          ? 'bg-blue-50/70 border-blue-600 ring-1 ring-blue-500/30'
+                          ? 'bg-amber-50/70 border-amber-500 ring-1 ring-amber-400/40'
                           : 'bg-white hover:bg-slate-50 border-slate-200'
                       }`}
                     >
@@ -177,7 +178,7 @@ export const TarifCalculatorSection: React.FC<TarifCalculatorSectionProps> = ({
                         {/* Checkbox */}
                         <div className={`w-5 h-5 rounded-md flex items-center justify-center border transition-colors flex-shrink-0 ${
                           isChecked
-                            ? 'bg-blue-900 border-blue-900 text-white'
+                            ? 'bg-neutral-900 border-neutral-900 text-[#FFE100]'
                             : 'border-slate-300 bg-white'
                         }`}>
                           {isChecked && <Check className="w-3.5 h-3.5 stroke-[3]" />}
@@ -203,7 +204,7 @@ export const TarifCalculatorSection: React.FC<TarifCalculatorSectionProps> = ({
 
                       {/* Price Tag */}
                       <div className="text-right flex-shrink-0">
-                        <span className="font-extrabold text-blue-900 text-xs sm:text-sm font-mono block">
+                        <span className="font-extrabold text-amber-800 text-xs sm:text-sm font-mono block">
                           {formatRupiah(tariff.price)}
                         </span>
                         <span className="text-[10px] text-slate-400">
@@ -219,32 +220,32 @@ export const TarifCalculatorSection: React.FC<TarifCalculatorSectionProps> = ({
 
           {/* Right Column: Sticky Estimation Cart (4 cols) */}
           <div className="lg:col-span-4 sticky top-28 space-y-4">
-            <div className="bg-[#0B2545] text-white rounded-2xl shadow-xl p-6 border border-blue-900">
-              <div className="flex items-center justify-between pb-4 border-b border-blue-900/60">
-                <span className="text-xs uppercase font-extrabold tracking-wider text-amber-300">
+            <div className="bg-neutral-900 text-white rounded-2xl shadow-xl p-6 border-2 border-[#FFE100]/40">
+              <div className="flex items-center justify-between pb-4 border-b border-neutral-800">
+                <span className="text-xs uppercase font-extrabold tracking-wider text-[#FFE100]">
                   Ringkasan Estimasi Biaya
                 </span>
-                <span className="bg-blue-950 px-2.5 py-0.5 rounded text-[11px] font-mono text-emerald-400 font-bold border border-blue-800">
+                <span className="bg-neutral-800 px-2.5 py-0.5 rounded text-[11px] font-mono text-[#FFE100] font-bold border border-neutral-700">
                   {selectedObjects.length} Parameter Dipilih
                 </span>
               </div>
 
               {/* Quantity Counter */}
-              <div className="py-4 border-b border-blue-900/60 flex items-center justify-between">
-                <span className="text-xs text-slate-300 font-medium">Jumlah Sampel Uji:</span>
-                <div className="flex items-center space-x-2 bg-blue-950 rounded-lg p-1 border border-blue-800">
+              <div className="py-4 border-b border-neutral-800 flex items-center justify-between">
+                <span className="text-xs text-neutral-300 font-medium">Jumlah Sampel Uji:</span>
+                <div className="flex items-center space-x-2 bg-neutral-800 rounded-lg p-1 border border-neutral-700">
                   <button
                     onClick={() => setSampleQuantity(Math.max(1, sampleQuantity - 1))}
-                    className="w-6 h-6 rounded bg-blue-900 hover:bg-blue-800 flex items-center justify-center text-xs font-bold transition-colors"
+                    className="w-6 h-6 rounded bg-neutral-700 hover:bg-neutral-600 flex items-center justify-center text-xs font-bold transition-colors"
                   >
                     -
                   </button>
-                  <span className="font-mono font-bold text-xs px-2 text-amber-300">
+                  <span className="font-mono font-bold text-xs px-2 text-[#FFE100]">
                     {sampleQuantity}
                   </span>
                   <button
                     onClick={() => setSampleQuantity(sampleQuantity + 1)}
-                    className="w-6 h-6 rounded bg-blue-900 hover:bg-blue-800 flex items-center justify-center text-xs font-bold transition-colors"
+                    className="w-6 h-6 rounded bg-neutral-700 hover:bg-neutral-600 flex items-center justify-center text-xs font-bold transition-colors"
                   >
                     +
                   </button>
@@ -252,14 +253,14 @@ export const TarifCalculatorSection: React.FC<TarifCalculatorSectionProps> = ({
               </div>
 
               {/* Items List Preview */}
-              <div className="py-4 border-b border-blue-900/60 space-y-2 max-h-44 overflow-y-auto text-xs">
+              <div className="py-4 border-b border-neutral-800 space-y-2 max-h-44 overflow-y-auto text-xs">
                 {selectedObjects.length === 0 ? (
-                  <p className="text-slate-400 text-center py-4 italic">
+                  <p className="text-neutral-400 text-center py-4 italic">
                     Belum ada parameter uji yang dipilih.
                   </p>
                 ) : (
                   selectedObjects.map((item) => (
-                    <div key={item.id} className="flex items-center justify-between text-slate-300 gap-2">
+                    <div key={item.id} className="flex items-center justify-between text-neutral-300 gap-2">
                       <span className="truncate text-[11px]">{item.name}</span>
                       <span className="font-mono text-white text-[11px] font-semibold flex-shrink-0">
                         {formatRupiah(item.price)}
@@ -271,9 +272,9 @@ export const TarifCalculatorSection: React.FC<TarifCalculatorSectionProps> = ({
 
               {/* Lead Time & Total Price */}
               <div className="py-4 space-y-3">
-                <div className="flex items-center justify-between text-xs text-slate-300">
+                <div className="flex items-center justify-between text-xs text-neutral-300">
                   <span className="flex items-center space-x-1.5">
-                    <Clock className="w-3.5 h-3.5 text-amber-400" />
+                    <Clock className="w-3.5 h-3.5 text-[#FFE100]" />
                     <span>Estimasi Pengerjaan:</span>
                   </span>
                   <span className="font-bold text-white">
@@ -281,12 +282,12 @@ export const TarifCalculatorSection: React.FC<TarifCalculatorSectionProps> = ({
                   </span>
                 </div>
 
-                <div className="pt-2 border-t border-blue-900/80">
-                  <span className="text-[11px] text-slate-400 block">Total Estimasi Tarif Resmi:</span>
-                  <div className="text-2xl font-extrabold text-amber-400 font-mono tracking-tight mt-0.5">
+                <div className="pt-2 border-t border-neutral-800">
+                  <span className="text-[11px] text-neutral-400 block">Total Estimasi Tarif Resmi:</span>
+                  <div className="text-2xl font-extrabold text-[#FFE100] font-mono tracking-tight mt-0.5">
                     {formatRupiah(totalAmount)}
                   </div>
-                  <span className="text-[10px] text-slate-400 block mt-0.5">
+                  <span className="text-[10px] text-neutral-400 block mt-0.5">
                     *Termasuk PPN & PNBP Kementerian Keuangan (SIMPONI)
                   </span>
                 </div>
@@ -295,18 +296,29 @@ export const TarifCalculatorSection: React.FC<TarifCalculatorSectionProps> = ({
               {/* Actions */}
               <div className="space-y-2 pt-2">
                 <button
+                  onClick={() =>
+                    downloadQuotationPdf(selectedObjects, sampleQuantity, baseSubtotal, totalAmount, maxDays)
+                  }
+                  disabled={selectedObjects.length === 0}
+                  className="w-full py-3 bg-[#FFE100] hover:bg-amber-400 disabled:opacity-50 disabled:pointer-events-none text-neutral-950 font-bold text-xs rounded-xl transition-all shadow-md flex items-center justify-center space-x-1.5 cursor-pointer"
+                >
+                  <Download className="w-4 h-4" />
+                  <span>Unduh Surat Penawaran (PDF)</span>
+                </button>
+
+                <button
                   onClick={() => setShowQuotationModal(true)}
                   disabled={selectedObjects.length === 0}
-                  className="w-full py-3 bg-amber-400 hover:bg-amber-300 disabled:opacity-50 disabled:pointer-events-none text-slate-950 font-bold text-xs rounded-xl transition-all shadow-md flex items-center justify-center space-x-1.5"
+                  className="w-full py-2.5 bg-neutral-800 hover:bg-neutral-700 disabled:opacity-50 disabled:pointer-events-none text-[#FFE100] font-bold text-xs rounded-xl border border-neutral-700 transition-all flex items-center justify-center space-x-1.5 cursor-pointer"
                 >
                   <FileSpreadsheet className="w-4 h-4" />
-                  <span>Cetak Surat Simulasi Penawaran</span>
+                  <span>Pratinjau / Cetak Penawaran</span>
                 </button>
 
                 {onOpenSampleTracker && (
                   <button
                     onClick={onOpenSampleTracker}
-                    className="w-full py-2.5 bg-blue-950 hover:bg-blue-900 text-slate-300 hover:text-white font-semibold text-xs rounded-xl border border-blue-800 transition-colors"
+                    className="w-full py-2.5 bg-neutral-800 hover:bg-neutral-700 text-neutral-200 hover:text-white font-semibold text-xs rounded-xl border border-neutral-700 transition-colors"
                   >
                     Buka PILT Online Tracker
                   </button>
@@ -315,9 +327,9 @@ export const TarifCalculatorSection: React.FC<TarifCalculatorSectionProps> = ({
             </div>
 
             {/* Note box */}
-            <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-600 space-y-1">
-              <div className="font-bold text-slate-800 flex items-center space-x-1">
-                <ShieldAlert className="w-3.5 h-3.5 text-blue-900" />
+            <div className="p-3.5 rounded-xl bg-amber-50/60 border border-amber-200 text-[11px] text-slate-700 space-y-1">
+              <div className="font-bold text-amber-900 flex items-center space-x-1">
+                <ShieldAlert className="w-3.5 h-3.5 text-amber-700" />
                 <span>Tata Cara Pembayaran PNBP:</span>
               </div>
               <p>
@@ -337,7 +349,7 @@ export const TarifCalculatorSection: React.FC<TarifCalculatorSectionProps> = ({
                   <span className="text-[10px] font-bold tracking-widest text-slate-500 uppercase">
                     KEMENTERIAN ENERGI DAN SUMBER DAYA MINERAL REPUBLIK INDONESIA
                   </span>
-                  <h3 className="text-base sm:text-lg font-extrabold text-[#0B2545]">
+                  <h3 className="text-base sm:text-lg font-extrabold text-neutral-900">
                     BALAI BESAR PENGUJIAN MINYAK DAN GAS BUMI "LEMIGAS"
                   </h3>
                   <p className="text-[10px] text-slate-600">
@@ -345,7 +357,7 @@ export const TarifCalculatorSection: React.FC<TarifCalculatorSectionProps> = ({
                   </p>
                 </div>
                 <div className="text-right flex-shrink-0">
-                  <span className="text-xs font-mono font-bold bg-slate-100 px-2 py-1 rounded border border-slate-200">
+                  <span className="text-xs font-mono font-bold bg-amber-100 text-neutral-900 px-2 py-1 rounded border border-amber-300">
                     BLU-SIM/2026/088
                   </span>
                 </div>
@@ -364,7 +376,7 @@ export const TarifCalculatorSection: React.FC<TarifCalculatorSectionProps> = ({
               {/* Table of parameters */}
               <div className="overflow-x-auto my-4 border border-slate-200 rounded-lg">
                 <table className="w-full text-left text-xs text-slate-800">
-                  <thead className="bg-slate-100 text-[11px] font-bold text-slate-700 uppercase">
+                  <thead className="bg-neutral-900 text-[#FFE100] text-[11px] font-bold uppercase">
                     <tr>
                       <th className="p-2.5">No</th>
                       <th className="p-2.5">Parameter Pengujian</th>
@@ -387,14 +399,14 @@ export const TarifCalculatorSection: React.FC<TarifCalculatorSectionProps> = ({
                   <tfoot className="bg-slate-50 font-bold border-t border-slate-200">
                     <tr>
                       <td colSpan={3} className="p-2.5 text-slate-700">Subtotal Per Sampel</td>
-                      <td className="p-2.5 text-right font-mono text-blue-900">{formatRupiah(baseSubtotal)}</td>
+                      <td className="p-2.5 text-right font-mono text-neutral-900">{formatRupiah(baseSubtotal)}</td>
                       <td></td>
                     </tr>
                     <tr>
                       <td colSpan={3} className="p-2.5 text-slate-700">
                         Total Estimasi ({sampleQuantity} Sampel)
                       </td>
-                      <td className="p-2.5 text-right font-mono text-emerald-700 text-sm">
+                      <td className="p-2.5 text-right font-mono text-amber-800 text-sm">
                         {formatRupiah(totalAmount)}
                       </td>
                       <td></td>
@@ -415,26 +427,33 @@ export const TarifCalculatorSection: React.FC<TarifCalculatorSectionProps> = ({
                   <p className="text-[11px] text-slate-500">Jakarta, {new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
                   <p className="font-bold text-slate-900">Pusat Informasi Layanan Terpadu (PILT)</p>
                   <div className="h-10"></div>
-                  <p className="font-semibold text-blue-900 text-xs">[E-Verified BLU LEMIGAS]</p>
+                  <p className="font-semibold text-amber-800 text-xs">[E-Verified BLU LEMIGAS]</p>
                 </div>
               </div>
 
               {/* Actions */}
-              <div className="flex justify-end space-x-2 pt-6 border-t border-slate-200">
+              <div className="flex flex-wrap justify-end gap-2 pt-6 border-t border-slate-200">
                 <button
                   onClick={() => setShowQuotationModal(false)}
-                  className="px-4 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100"
+                  className="px-4 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer"
                 >
                   Tutup
                 </button>
                 <button
-                  onClick={() => {
-                    alert('Simulasi cetak berkas penawaran berhasil disiapkan.');
-                  }}
-                  className="px-4 py-2 rounded-lg text-xs font-bold bg-blue-900 hover:bg-blue-800 text-white flex items-center space-x-1.5"
+                  onClick={() => window.print()}
+                  className="px-4 py-2 rounded-lg text-xs font-bold bg-neutral-900 hover:bg-neutral-800 text-white flex items-center space-x-1.5 cursor-pointer"
                 >
                   <Printer className="w-4 h-4" />
-                  <span>Cetak Dokumen</span>
+                  <span>Cetak</span>
+                </button>
+                <button
+                  onClick={() =>
+                    downloadQuotationPdf(selectedObjects, sampleQuantity, baseSubtotal, totalAmount, maxDays)
+                  }
+                  className="px-4 py-2 rounded-lg text-xs font-bold bg-[#FFE100] hover:bg-amber-400 text-neutral-950 flex items-center space-x-1.5 cursor-pointer"
+                >
+                  <Download className="w-4 h-4" />
+                  <span>Unduh PDF</span>
                 </button>
               </div>
             </div>

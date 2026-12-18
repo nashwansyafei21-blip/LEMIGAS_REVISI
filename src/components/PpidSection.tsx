@@ -8,6 +8,7 @@ import {
   HelpCircle, 
   Mail, 
   MapPin, 
+  MessageCircle, 
   Phone, 
   Send, 
   ShieldAlert, 
@@ -43,11 +44,11 @@ export const PpidSection: React.FC = () => {
         {/* 1. PPID & Keterbukaan Informasi */}
         <div>
           <div className="text-center max-w-3xl mx-auto mb-10">
-            <div className="inline-flex items-center space-x-1.5 text-xs font-bold uppercase tracking-wider text-blue-900 bg-blue-50 px-3.5 py-1 rounded-full mb-3 border border-blue-200">
-              <ShieldCheck className="w-3.5 h-3.5 text-blue-800" />
+            <div className="inline-flex items-center space-x-1.5 text-xs font-bold uppercase tracking-wider text-amber-900 bg-amber-50 px-3.5 py-1 rounded-full mb-3 border border-amber-200">
+              <ShieldCheck className="w-3.5 h-3.5 text-amber-700" />
               <span>Pejabat Pengelola Informasi dan Dokumentasi (PPID)</span>
             </div>
-            <h2 className="text-3xl sm:text-4xl font-extrabold text-[#0B2545] tracking-tight">
+            <h2 className="text-3xl sm:text-4xl font-extrabold text-neutral-900 tracking-tight">
               Layanan Informasi Publik & Pengaduan
             </h2>
             <p className="text-slate-600 text-xs sm:text-sm mt-2">
@@ -56,8 +57,8 @@ export const PpidSection: React.FC = () => {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="p-6 rounded-2xl bg-slate-50 border border-slate-200 hover:border-blue-300 transition-colors">
-              <div className="p-2.5 rounded-xl bg-blue-100 text-blue-900 w-fit mb-4">
+            <div className="p-6 rounded-2xl bg-slate-50 border border-slate-200 hover:border-amber-500 transition-colors">
+              <div className="p-2.5 rounded-xl bg-[#FFE100] text-neutral-950 w-fit mb-4">
                 <FileText className="w-6 h-6" />
               </div>
               <h3 className="font-bold text-slate-900 text-base mb-2">Permohonan Informasi Publik</h3>
@@ -68,15 +69,15 @@ export const PpidSection: React.FC = () => {
                 href="https://ppid.esdm.go.id"
                 target="_blank"
                 rel="noreferrer"
-                className="text-xs font-bold text-blue-900 hover:text-blue-700 flex items-center space-x-1"
+                className="text-xs font-bold text-amber-800 hover:text-amber-600 flex items-center space-x-1"
               >
                 <span>Portal PPID ESDM</span>
                 <ExternalLink className="w-3.5 h-3.5" />
               </a>
             </div>
 
-            <div className="p-6 rounded-2xl bg-slate-50 border border-slate-200 hover:border-blue-300 transition-colors">
-              <div className="p-2.5 rounded-xl bg-red-100 text-red-700 w-fit mb-4">
+            <div className="p-6 rounded-2xl bg-slate-50 border border-slate-200 hover:border-amber-500 transition-colors">
+              <div className="p-2.5 rounded-xl bg-amber-100 text-amber-800 w-fit mb-4">
                 <AlertTriangle className="w-6 h-6" />
               </div>
               <h3 className="font-bold text-slate-900 text-base mb-2">SP4N LAPOR!</h3>
@@ -87,15 +88,15 @@ export const PpidSection: React.FC = () => {
                 href="https://www.lapor.go.id"
                 target="_blank"
                 rel="noreferrer"
-                className="text-xs font-bold text-red-700 hover:text-red-600 flex items-center space-x-1"
+                className="text-xs font-bold text-amber-800 hover:text-amber-600 flex items-center space-x-1"
               >
                 <span>Kirim Laporan di SP4N</span>
                 <ExternalLink className="w-3.5 h-3.5" />
               </a>
             </div>
 
-            <div className="p-6 rounded-2xl bg-slate-50 border border-slate-200 hover:border-blue-300 transition-colors">
-              <div className="p-2.5 rounded-xl bg-amber-100 text-amber-800 w-fit mb-4">
+            <div className="p-6 rounded-2xl bg-slate-50 border border-slate-200 hover:border-amber-500 transition-colors">
+              <div className="p-2.5 rounded-xl bg-neutral-900 text-[#FFE100] w-fit mb-4">
                 <ShieldAlert className="w-6 h-6" />
               </div>
               <h3 className="font-bold text-slate-900 text-base mb-2">Whistleblowing System (WBS)</h3>
@@ -106,7 +107,7 @@ export const PpidSection: React.FC = () => {
                 href="https://wbs.esdm.go.id"
                 target="_blank"
                 rel="noreferrer"
-                className="text-xs font-bold text-amber-800 hover:text-amber-700 flex items-center space-x-1"
+                className="text-xs font-bold text-amber-800 hover:text-amber-600 flex items-center space-x-1"
               >
                 <span>Portal WBS ESDM</span>
                 <ExternalLink className="w-3.5 h-3.5" />
@@ -118,10 +119,10 @@ export const PpidSection: React.FC = () => {
         {/* 2. FAQ Interaktif */}
         <div className="bg-slate-50 p-6 sm:p-10 rounded-2xl border border-slate-200">
           <div className="max-w-3xl mb-8">
-            <span className="text-xs font-bold uppercase tracking-wider text-blue-900">
+            <span className="text-xs font-bold uppercase tracking-wider text-amber-800">
               Pertanyaan yang Sering Diajukan (FAQ)
             </span>
-            <h3 className="text-xl sm:text-2xl font-extrabold text-[#0B2545] mt-1">
+            <h3 className="text-xl sm:text-2xl font-extrabold text-neutral-900 mt-1">
               Informasi Pelayanan PILT & Laboratorium
             </h3>
           </div>
@@ -136,11 +137,11 @@ export const PpidSection: React.FC = () => {
                 >
                   <button
                     onClick={() => toggleFaq(idx)}
-                    className="w-full text-left px-5 py-4 flex items-center justify-between text-xs sm:text-sm font-bold text-slate-800 hover:text-blue-900 transition-colors"
+                    className="w-full text-left px-5 py-4 flex items-center justify-between text-xs sm:text-sm font-bold text-slate-800 hover:text-amber-800 transition-colors"
                   >
                     <span>{faq.q}</span>
                     {isOpen ? (
-                      <ChevronUp className="w-4 h-4 text-blue-900 flex-shrink-0 ml-2" />
+                      <ChevronUp className="w-4 h-4 text-amber-700 flex-shrink-0 ml-2" />
                     ) : (
                       <ChevronDown className="w-4 h-4 text-slate-400 flex-shrink-0 ml-2" />
                     )}
@@ -161,10 +162,10 @@ export const PpidSection: React.FC = () => {
           {/* Left: Contact Info & Address */}
           <div className="lg:col-span-5 space-y-6">
             <div>
-              <span className="text-xs font-bold uppercase tracking-wider text-blue-900">
+              <span className="text-xs font-bold uppercase tracking-wider text-amber-800">
                 Pusat Informasi Layanan Terpadu (PILT)
               </span>
-              <h3 className="text-2xl font-extrabold text-[#0B2545] mt-1">
+              <h3 className="text-2xl font-extrabold text-neutral-900 mt-1">
                 Kunjungi Kampus LEMIGAS
               </h3>
               <p className="text-xs text-slate-600 mt-2 leading-relaxed">
@@ -174,7 +175,7 @@ export const PpidSection: React.FC = () => {
 
             <div className="space-y-3 text-xs text-slate-700">
               <div className="flex items-start space-x-3 p-3.5 bg-slate-50 rounded-xl border border-slate-200">
-                <MapPin className="w-5 h-5 text-blue-900 flex-shrink-0 mt-0.5" />
+                <MapPin className="w-5 h-5 text-amber-700 flex-shrink-0 mt-0.5" />
                 <div>
                   <strong className="block text-slate-900 font-semibold mb-0.5">Alamat Kantor Pusat:</strong>
                   <span>{LEMIGAS_INFO.address}</span>
@@ -182,18 +183,32 @@ export const PpidSection: React.FC = () => {
               </div>
 
               <div className="flex items-start space-x-3 p-3.5 bg-slate-50 rounded-xl border border-slate-200">
-                <Phone className="w-5 h-5 text-emerald-600 flex-shrink-0 mt-0.5" />
+                <Phone className="w-5 h-5 text-amber-700 flex-shrink-0 mt-0.5" />
                 <div>
                   <strong className="block text-slate-900 font-semibold mb-0.5">Telepon & Call Center:</strong>
-                  <span>{LEMIGAS_INFO.phone} | Contact Center ESDM: 136</span>
+                  <span>{LEMIGAS_INFO.phone} | PILT: {LEMIGAS_INFO.piltPhone} | ESDM 136</span>
                 </div>
               </div>
 
+              <a
+                href={LEMIGAS_INFO.whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-start space-x-3 p-3.5 bg-amber-50 hover:bg-amber-100/80 rounded-xl border border-amber-300 transition-colors"
+              >
+                <MessageCircle className="w-5 h-5 text-amber-800 flex-shrink-0 mt-0.5" />
+                <div>
+                  <strong className="block text-slate-900 font-semibold mb-0.5">WhatsApp Resmi PILT LEMIGAS:</strong>
+                  <span className="text-amber-900 font-bold">{LEMIGAS_INFO.whatsapp}</span>
+                  <span className="block text-[11px] text-slate-600 mt-0.5">Konsultasi layanan pengujian &amp; kalibrasi (Chat Langsung ↗)</span>
+                </div>
+              </a>
+
               <div className="flex items-start space-x-3 p-3.5 bg-slate-50 rounded-xl border border-slate-200">
-                <Mail className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
+                <Mail className="w-5 h-5 text-amber-700 flex-shrink-0 mt-0.5" />
                 <div>
                   <strong className="block text-slate-900 font-semibold mb-0.5">Email Resmi Layanan:</strong>
-                  <span>{LEMIGAS_INFO.email}</span>
+                  <span>{LEMIGAS_INFO.piltEmail} / {LEMIGAS_INFO.email}</span>
                 </div>
               </div>
             </div>
@@ -209,10 +224,10 @@ export const PpidSection: React.FC = () => {
             </p>
 
             {feedbackSubmitted ? (
-              <div className="p-6 bg-emerald-50 border border-emerald-200 rounded-xl text-center space-y-2">
-                <ShieldCheck className="w-8 h-8 text-emerald-600 mx-auto" />
-                <h5 className="font-bold text-emerald-900 text-sm">Pesan Berhasil Terkirim!</h5>
-                <p className="text-xs text-emerald-700">
+              <div className="p-6 bg-amber-50 border border-amber-300 rounded-xl text-center space-y-2">
+                <ShieldCheck className="w-8 h-8 text-amber-700 mx-auto" />
+                <h5 className="font-bold text-amber-950 text-sm">Pesan Berhasil Terkirim!</h5>
+                <p className="text-xs text-amber-800">
                   Terima kasih telah menghubungi Balai Besar Pengujian Minyak dan Gas Bumi LEMIGAS. Petugas layanan kami akan segera menghubungi Anda.
                 </p>
               </div>
@@ -229,7 +244,7 @@ export const PpidSection: React.FC = () => {
                       value={feedbackName}
                       onChange={(e) => setFeedbackName(e.target.value)}
                       placeholder="Nama Anda atau Perusahaan"
-                      className="w-full text-xs px-3 py-2.5 rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-800"
+                      className="w-full text-xs px-3 py-2.5 rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-amber-500"
                     />
                   </div>
 
@@ -243,7 +258,7 @@ export const PpidSection: React.FC = () => {
                       value={feedbackEmail}
                       onChange={(e) => setFeedbackEmail(e.target.value)}
                       placeholder="nama@email.com"
-                      className="w-full text-xs px-3 py-2.5 rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-800"
+                      className="w-full text-xs px-3 py-2.5 rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-amber-500"
                     />
                   </div>
                 </div>
@@ -258,13 +273,13 @@ export const PpidSection: React.FC = () => {
                     value={feedbackMsg}
                     onChange={(e) => setFeedbackMsg(e.target.value)}
                     placeholder="Tuliskan kebutuhan pengujian, jumlah sampel, atau pertanyaan lainnya..."
-                    className="w-full text-xs px-3 py-2.5 rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-800"
+                    className="w-full text-xs px-3 py-2.5 rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-amber-500"
                   ></textarea>
                 </div>
 
                 <button
                   type="submit"
-                  className="px-6 py-2.5 rounded-xl bg-[#0B2545] hover:bg-blue-800 text-amber-300 font-bold text-xs shadow-md transition-colors flex items-center space-x-2"
+                  className="px-6 py-2.5 rounded-xl bg-[#FFE100] hover:bg-amber-400 text-neutral-950 font-bold text-xs shadow-md transition-colors flex items-center space-x-2"
                 >
                   <Send className="w-3.5 h-3.5" />
                   <span>Kirim Pesan ke PILT</span>

@@ -25,7 +25,7 @@ import {
   Users 
 } from 'lucide-react';
 import { Header } from './components/Header';
-import { HeroSlider } from './components/HeroSlider';
+import { HomeEsdmView } from './components/HomeEsdmView';
 import { PiltTrackingSection } from './components/PiltTrackingSection';
 import { ServicesSection } from './components/ServicesSection';
 import { LaboratoriesSection } from './components/LaboratoriesSection';
@@ -36,16 +36,62 @@ import { ProfilSection } from './components/ProfilSection';
 import { PpidSection } from './components/PpidSection';
 import { Footer } from './components/Footer';
 import { ShuModal } from './components/ShuModal';
-import { LEMIGAS_INFO, MOCK_SAMPLES } from './data/lemigasData';
-import { NavigationTab, SampleTracking } from './types';
+import { WhatsAppWidget } from './components/WhatsAppWidget';
+import { MOCK_SAMPLES } from './data/lemigasData';
+import {
+  LabDivision,
+  LayananCategory,
+  NavigationTab,
+  ProfilSubTab,
+  PublicationJournal,
+  SampleTracking
+} from './types';
 
 export default function App() {
   const [currentTab, setCurrentTab] = useState<NavigationTab>('beranda');
+  const [profilSubTab, setProfilSubTab] = useState<ProfilSubTab>('sejarah');
+  const [layananCategory, setLayananCategory] = useState<LayananCategory>('all');
+  const [labDivision, setLabDivision] = useState<LabDivision>('all');
+  const [pubJournal, setPubJournal] = useState<PublicationJournal>('all');
   const [activeSampleCode, setActiveSampleCode] = useState<string>('LMG-2026-BBM-0492');
   const [isShuModalOpen, setIsShuModalOpen] = useState(false);
   const [shuSampleData, setShuSampleData] = useState<SampleTracking | null>(null);
   const [fontSizeLevel, setFontSizeLevel] = useState<number>(0);
   const [lang, setLang] = useState<'ID' | 'EN'>('ID');
+
+  const handleNavigateWithSubTab = (tab: NavigationTab, subTab?: string) => {
+    setCurrentTab(tab);
+
+    if (tab === 'profil') {
+      setProfilSubTab((subTab as ProfilSubTab) || 'sejarah');
+    } else if (tab === 'layanan') {
+      setLayananCategory((subTab as LayananCategory) || 'all');
+    } else if (tab === 'laboratorium') {
+      setLabDivision((subTab as LabDivision) || 'all');
+    } else if (tab === 'publikasi') {
+      setPubJournal((subTab as PublicationJournal) || 'all');
+    }
+
+    if (subTab) {
+      setTimeout(() => {
+        const sectionIdMap: Partial<Record<NavigationTab, string>> = {
+          profil: 'profil-section',
+          layanan: 'layanan-section',
+          laboratorium: 'laboratorium-section',
+          publikasi: 'publikasi-section'
+        };
+        const targetId = sectionIdMap[tab];
+        const el = targetId ? document.getElementById(targetId) : null;
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } else {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      }, 60);
+    } else {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
 
   const handleOpenSampleTracker = (sampleCode?: string) => {
     if (sampleCode) {
@@ -85,6 +131,7 @@ export default function App() {
       <Header
         currentTab={currentTab}
         setCurrentTab={setCurrentTab}
+        onSelectSubTab={handleNavigateWithSubTab}
         onOpenSampleTracker={handleOpenSampleTracker}
         onOpenTarifModal={handleOpenTarifModal}
         fontSizeLevel={fontSizeLevel}
@@ -95,107 +142,26 @@ export default function App() {
 
       {/* Main Content Area */}
       <main className="flex-1">
-        {/* Render for Tab: BERANDA (Home Page with full composite sections) */}
+        {/* Render for Tab: BERANDA (ESDM-style Homepage) */}
         {currentTab === 'beranda' && (
-          <div>
-            {/* Hero Banner Carousel */}
-            <HeroSlider
-              onOpenSampleTracker={handleOpenSampleTracker}
-              onOpenTarifModal={handleOpenTarifModal}
-              onNavigateTab={(tab) => setCurrentTab(tab)}
-              onOpenShuModal={() => handleOpenShuModal()}
-            />
-
-            {/* Key Statistics Ribbon (ESDM Authority Proof) */}
-            <section className="bg-gradient-to-r from-[#0B2545] via-[#133E87] to-[#0B2545] text-white py-8 border-y border-amber-400/40">
-              <div className="max-w-7xl mx-auto px-4 sm:px-8">
-                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 text-center">
-                  <div className="p-3">
-                    <span className="text-2xl lg:text-3xl font-extrabold text-amber-400 font-mono block">
-                      {LEMIGAS_INFO.stats.samplesTestedYearly}
-                    </span>
-                    <span className="text-[11px] text-slate-300 font-medium">Sampel Diuji per Tahun</span>
-                  </div>
-
-                  <div className="p-3 border-l border-white/10">
-                    <span className="text-2xl lg:text-3xl font-extrabold text-white font-mono block">
-                      {LEMIGAS_INFO.stats.accreditedLabs}
-                    </span>
-                    <span className="text-[11px] text-slate-300 font-medium">Laboratorium KAN LP-001</span>
-                  </div>
-
-                  <div className="p-3 border-l border-white/10">
-                    <span className="text-2xl lg:text-3xl font-extrabold text-amber-400 font-mono block">
-                      {LEMIGAS_INFO.stats.customerSatisfactionIndex}
-                    </span>
-                    <span className="text-[11px] text-slate-300 font-medium">Indeks Kepuasan (IKM)</span>
-                  </div>
-
-                  <div className="p-3 border-l border-white/10">
-                    <span className="text-2xl lg:text-3xl font-extrabold text-white font-mono block">
-                      {LEMIGAS_INFO.stats.onTimeRate}
-                    </span>
-                    <span className="text-[11px] text-slate-300 font-medium">Ketepatan Waktu SHU</span>
-                  </div>
-
-                  <div className="p-3 border-l border-white/10">
-                    <span className="text-2xl lg:text-3xl font-extrabold text-amber-400 font-mono block">
-                      {LEMIGAS_INFO.stats.expertScientists}
-                    </span>
-                    <span className="text-[11px] text-slate-300 font-medium">Tenaga Ahli & Peneliti</span>
-                  </div>
-
-                  <div className="p-3 border-l border-white/10">
-                    <span className="text-2xl lg:text-3xl font-extrabold text-white font-mono block">
-                      60+ Thn
-                    </span>
-                    <span className="text-[11px] text-slate-300 font-medium">Sejak 11 Juni 1965</span>
-                  </div>
-                </div>
-              </div>
-            </section>
-
-            {/* PILT Live Tracking Widget */}
-            <PiltTrackingSection
-              initialCode={activeSampleCode}
-              onOpenShuModal={handleOpenShuModal}
-            />
-
-            {/* Services Grid */}
-            <ServicesSection
-              onOpenTarifModal={handleOpenTarifModal}
-              onOpenSampleTracker={() => handleOpenSampleTracker()}
-            />
-
-            {/* Laboratories Showcase */}
-            <LaboratoriesSection
-              onOpenTarifModal={handleOpenTarifModal}
-              onOpenSampleTracker={() => handleOpenSampleTracker()}
-            />
-
-            {/* Interactive Tariff Calculator PMK 171/2018 */}
-            <TarifCalculatorSection
-              onOpenSampleTracker={() => handleOpenSampleTracker()}
-              onOpenShuModal={() => handleOpenShuModal()}
-            />
-
-            {/* News and Announcements */}
-            <NewsSection />
-
-            {/* Scientific Publications (LPMGB & SCOG) */}
-            <PublicationsSection />
-
-            {/* PPID & Public Services */}
-            <PpidSection />
-          </div>
+          <HomeEsdmView
+            lang={lang}
+            onNavigateTab={(tab) => {
+              setCurrentTab(tab);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onOpenSampleTracker={handleOpenSampleTracker}
+            onOpenTarifModal={handleOpenTarifModal}
+            onOpenShuModal={handleOpenShuModal}
+          />
         )}
 
         {/* Render for Tab: PROFIL */}
         {currentTab === 'profil' && (
           <div>
-            <div className="bg-[#0B2545] text-white py-10 px-4 sm:px-8 border-b border-blue-900">
+            <div className="bg-neutral-900 text-white py-10 px-4 sm:px-8 border-b-4 border-[#FFE100]">
               <div className="max-w-7xl mx-auto">
-                <div className="flex items-center space-x-2 text-xs text-amber-300 mb-2">
+                <div className="flex items-center space-x-2 text-xs text-[#FFE100] mb-2">
                   <button onClick={() => setCurrentTab('beranda')} className="hover:underline">Beranda</button>
                   <span>/</span>
                   <span>Profil LEMIGAS</span>
@@ -208,16 +174,19 @@ export default function App() {
                 </p>
               </div>
             </div>
-            <ProfilSection />
+            <ProfilSection
+              activeSubTab={profilSubTab}
+              onChangeSubTab={setProfilSubTab}
+            />
           </div>
         )}
 
         {/* Render for Tab: LAYANAN */}
         {currentTab === 'layanan' && (
           <div>
-            <div className="bg-[#0B2545] text-white py-10 px-4 sm:px-8 border-b border-blue-900">
+            <div className="bg-neutral-900 text-white py-10 px-4 sm:px-8 border-b-4 border-[#FFE100]">
               <div className="max-w-7xl mx-auto">
-                <div className="flex items-center space-x-2 text-xs text-amber-300 mb-2">
+                <div className="flex items-center space-x-2 text-xs text-[#FFE100] mb-2">
                   <button onClick={() => setCurrentTab('beranda')} className="hover:underline">Beranda</button>
                   <span>/</span>
                   <span>Layanan Pengujian</span>
@@ -231,6 +200,8 @@ export default function App() {
               </div>
             </div>
             <ServicesSection
+              activeCategory={layananCategory}
+              onChangeCategory={setLayananCategory}
               onOpenTarifModal={handleOpenTarifModal}
               onOpenSampleTracker={() => handleOpenSampleTracker()}
             />
@@ -240,9 +211,9 @@ export default function App() {
         {/* Render for Tab: LABORATORIUM */}
         {currentTab === 'laboratorium' && (
           <div>
-            <div className="bg-[#0B2545] text-white py-10 px-4 sm:px-8 border-b border-blue-900">
+            <div className="bg-neutral-900 text-white py-10 px-4 sm:px-8 border-b-4 border-[#FFE100]">
               <div className="max-w-7xl mx-auto">
-                <div className="flex items-center space-x-2 text-xs text-amber-300 mb-2">
+                <div className="flex items-center space-x-2 text-xs text-[#FFE100] mb-2">
                   <button onClick={() => setCurrentTab('beranda')} className="hover:underline">Beranda</button>
                   <span>/</span>
                   <span>Laboratorium</span>
@@ -256,6 +227,8 @@ export default function App() {
               </div>
             </div>
             <LaboratoriesSection
+              selectedDivision={labDivision}
+              onChangeDivision={setLabDivision}
               onOpenTarifModal={handleOpenTarifModal}
               onOpenSampleTracker={() => handleOpenSampleTracker()}
             />
@@ -265,9 +238,9 @@ export default function App() {
         {/* Render for Tab: TARIF */}
         {currentTab === 'tarif' && (
           <div>
-            <div className="bg-[#0B2545] text-white py-10 px-4 sm:px-8 border-b border-blue-900">
+            <div className="bg-neutral-900 text-white py-10 px-4 sm:px-8 border-b-4 border-[#FFE100]">
               <div className="max-w-7xl mx-auto">
-                <div className="flex items-center space-x-2 text-xs text-amber-300 mb-2">
+                <div className="flex items-center space-x-2 text-xs text-[#FFE100] mb-2">
                   <button onClick={() => setCurrentTab('beranda')} className="hover:underline">Beranda</button>
                   <span>/</span>
                   <span>Tarif BLU & Simulasi</span>
@@ -290,9 +263,9 @@ export default function App() {
         {/* Render for Tab: PILT */}
         {currentTab === 'pilt' && (
           <div>
-            <div className="bg-[#0B2545] text-white py-10 px-4 sm:px-8 border-b border-blue-900">
+            <div className="bg-neutral-900 text-white py-10 px-4 sm:px-8 border-b-4 border-[#FFE100]">
               <div className="max-w-7xl mx-auto">
-                <div className="flex items-center space-x-2 text-xs text-amber-300 mb-2">
+                <div className="flex items-center space-x-2 text-xs text-[#FFE100] mb-2">
                   <button onClick={() => setCurrentTab('beranda')} className="hover:underline">Beranda</button>
                   <span>/</span>
                   <span>Pusat Informasi Layanan Terpadu (PILT)</span>
@@ -315,9 +288,9 @@ export default function App() {
         {/* Render for Tab: PUBLIKASI */}
         {currentTab === 'publikasi' && (
           <div>
-            <div className="bg-[#0B2545] text-white py-10 px-4 sm:px-8 border-b border-blue-900">
+            <div className="bg-neutral-900 text-white py-10 px-4 sm:px-8 border-b-4 border-[#FFE100]">
               <div className="max-w-7xl mx-auto">
-                <div className="flex items-center space-x-2 text-xs text-amber-300 mb-2">
+                <div className="flex items-center space-x-2 text-xs text-[#FFE100] mb-2">
                   <button onClick={() => setCurrentTab('beranda')} className="hover:underline">Beranda</button>
                   <span>/</span>
                   <span>Publikasi Ilmiah</span>
@@ -330,16 +303,19 @@ export default function App() {
                 </p>
               </div>
             </div>
-            <PublicationsSection />
+            <PublicationsSection
+              selectedJournal={pubJournal}
+              onChangeJournal={setPubJournal}
+            />
           </div>
         )}
 
         {/* Render for Tab: BERITA */}
         {currentTab === 'berita' && (
           <div>
-            <div className="bg-[#0B2545] text-white py-10 px-4 sm:px-8 border-b border-blue-900">
+            <div className="bg-neutral-900 text-white py-10 px-4 sm:px-8 border-b-4 border-[#FFE100]">
               <div className="max-w-7xl mx-auto">
-                <div className="flex items-center space-x-2 text-xs text-amber-300 mb-2">
+                <div className="flex items-center space-x-2 text-xs text-[#FFE100] mb-2">
                   <button onClick={() => setCurrentTab('beranda')} className="hover:underline">Beranda</button>
                   <span>/</span>
                   <span>Berita & Agenda</span>
@@ -359,9 +335,9 @@ export default function App() {
         {/* Render for Tab: PPID & KONTAK */}
         {(currentTab === 'ppid' || currentTab === 'kontak') && (
           <div>
-            <div className="bg-[#0B2545] text-white py-10 px-4 sm:px-8 border-b border-blue-900">
+            <div className="bg-neutral-900 text-white py-10 px-4 sm:px-8 border-b-4 border-[#FFE100]">
               <div className="max-w-7xl mx-auto">
-                <div className="flex items-center space-x-2 text-xs text-amber-300 mb-2">
+                <div className="flex items-center space-x-2 text-xs text-[#FFE100] mb-2">
                   <button onClick={() => setCurrentTab('beranda')} className="hover:underline">Beranda</button>
                   <span>/</span>
                   <span>{currentTab === 'ppid' ? 'PPID & Informasi Publik' : 'Kontak Layanan'}</span>
@@ -379,29 +355,19 @@ export default function App() {
         )}
       </main>
 
-      {/* Floating Action Button (Quick PILT & Call Center 136) */}
-      <div className="fixed bottom-6 right-6 z-40 flex flex-col items-end space-y-2">
-        <button
-          onClick={() => handleOpenSampleTracker()}
-          className="flex items-center space-x-2 bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-xs px-4 py-3 rounded-full shadow-2xl hover:scale-105 transition-all border-2 border-white group"
-        >
-          <span className="relative flex h-2.5 w-2.5">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-slate-900 opacity-75"></span>
-            <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-slate-950"></span>
-          </span>
-          <FileSearch className="w-4 h-4 text-slate-950" />
-          <span className="hidden sm:inline">Lacak Sampel PILT</span>
-        </button>
+      {/* Quick Sample Tracker on larger viewports + Official WhatsApp PILT Widget */}
+      <button
+        onClick={() => handleOpenSampleTracker()}
+        className="hidden md:flex fixed bottom-5 right-48 z-40 items-center space-x-2 bg-[#FFE100] hover:bg-amber-300 text-slate-950 font-extrabold text-xs px-4 py-3 rounded-full shadow-xl hover:scale-[1.03] transition-all border border-slate-900/10"
+      >
+        <FileSearch className="w-4 h-4 text-slate-950" />
+        <span>Lacak Sampel PILT</span>
+      </button>
 
-        <a
-          href="tel:136"
-          className="flex items-center space-x-1.5 bg-[#0B2545] hover:bg-blue-900 text-white font-bold text-xs px-3.5 py-2 rounded-full shadow-lg border border-blue-700 transition-colors"
-          title="Hubungi Call Center ESDM 136"
-        >
-          <PhoneCall className="w-3.5 h-3.5 text-amber-400" />
-          <span>Call 136</span>
-        </a>
-      </div>
+      <WhatsAppWidget
+        lang={lang}
+        onOpenSampleTracker={() => handleOpenSampleTracker()}
+      />
 
       {/* Official Certificate of Analysis (SHU) Modal */}
       {isShuModalOpen && (

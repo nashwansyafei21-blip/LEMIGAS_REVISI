@@ -10,6 +10,11 @@ export type NavigationTab =
   | 'ppid'
   | 'kontak';
 
+export type ProfilSubTab = 'sejarah' | 'visimisi' | 'tusi' | 'struktur' | 'akreditasi' | 'maklumat';
+export type LayananCategory = 'all' | 'bbm' | 'pelumas' | 'gas' | 'hulu' | 'kalibrasi';
+export type LabDivision = 'all' | 'hilir' | 'hulu' | 'penunjang';
+export type PublicationJournal = 'all' | 'LPMGB' | 'SCOG';
+
 export interface TestParameter {
   id: string;
   name: string;

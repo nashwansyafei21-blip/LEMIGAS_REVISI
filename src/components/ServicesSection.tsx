@@ -16,18 +16,29 @@ import {
   Sliders 
 } from 'lucide-react';
 
+import { LayananCategory } from '../types';
+
 interface ServicesSectionProps {
   onOpenTarifModal: () => void;
   onOpenSampleTracker: () => void;
   onSelectLab?: (labId: string) => void;
+  activeCategory?: LayananCategory;
+  onChangeCategory?: (cat: LayananCategory) => void;
 }
 
 export const ServicesSection: React.FC<ServicesSectionProps> = ({
   onOpenTarifModal,
   onOpenSampleTracker,
-  onSelectLab
+  onSelectLab,
+  activeCategory: controlledCategory,
+  onChangeCategory
 }) => {
-  const [activeCategory, setActiveCategory] = useState<'all' | 'bbm' | 'pelumas' | 'gas' | 'hulu' | 'kalibrasi'>('all');
+  const [localCategory, setLocalCategory] = useState<LayananCategory>('all');
+  const activeCategory = controlledCategory ?? localCategory;
+  const setActiveCategory = (cat: LayananCategory) => {
+    setLocalCategory(cat);
+    onChangeCategory?.(cat);
+  };
   const [selectedServiceModal, setSelectedServiceModal] = useState<any | null>(null);
 
   const services = [
@@ -37,7 +48,7 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
       title: 'Pengujian Bahan Bakar Minyak (BBM) & Biofuel',
       accreditation: 'KAN LP-001-IDN (ASTM / SNI)',
       icon: Droplet,
-      iconColor: 'text-amber-500 bg-amber-50',
+      iconColor: 'text-neutral-950 bg-[#FFE100]',
       description: 'Layanan pengujian mutu dan spesifikasi bahan bakar bensin (RON 90, 92, 95, 98), minyak solar, biosolar B35 & B40, avtur, kerosene, dan bioetanol sesuai regulasi Kepdirjen Migas.',
       scope: ['Angka Oktan Riset (RON) & Motor (MON)', 'Angka Setana & Indeks Setana Mesin CFR', 'Kadar Biodiesel (FAME Content) B35/B40', 'Distilasi ASTM D86 & Titik Nyala PMCC', 'Kandungan Belerang Ultra Low Sulfur'],
       turnaround: '2 - 4 Hari Kerja',
@@ -49,7 +60,7 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
       title: 'Pengujian Pelumas & Sertifikasi LSPro',
       accreditation: 'LSPro-031-IDN & LP-001-IDN',
       icon: Cog,
-      iconColor: 'text-blue-600 bg-blue-50',
+      iconColor: 'text-amber-800 bg-amber-100',
       description: 'Pengujian fisika-kimia komprehensif untuk pelumas mesin bensin, diesel, transmisi, hidrolik, dan gemuk guna penerbitan Nomor Pelumas Terdaftar (NPT) dan sertifikasi SNI Wajib.',
       scope: ['Viskositas Kinematik 40°C & 100°C serta VI', 'Kandungan Logam Keausan ICP-OES 22 Unsur', 'Total Base Number (TBN) & TAN', 'Kecenderungan Berbusa (Foaming Tendency)', 'Penguapan Noack & Cold Cranking Simulator'],
       turnaround: '3 - 5 Hari Kerja',
@@ -61,7 +72,7 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
       title: 'Analisis Gas Bumi, LNG & LPG Komersial',
       accreditation: 'GPA 2261 & ASTM D1945',
       icon: Flame,
-      iconColor: 'text-orange-500 bg-orange-50',
+      iconColor: 'text-neutral-950 bg-[#FFE100]',
       description: 'Penentuan komposisi hidrokarbon C1 sampai C6+, Gross Heating Value (GHV), impuritas sulfur dan H2S untuk keperluan custody transfer pipa transmisi dan distribusi komersial.',
       scope: ['Komposisi Mol Hidrokarbon Gas C1 s/d C6+', 'Gross Heating Value (GHV) & Wobbe Index', 'Kandungan H2S, Mercaptans & Total Sulfur', 'Komposisi Campuran LPG Propana & Butana', 'Titik Embun Hidrokarbon & Kadar Air'],
       turnaround: '2 - 3 Hari Kerja',
@@ -73,7 +84,7 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
       title: 'Analisis Batuan Reservoir & Fluida PVT',
       accreditation: 'API RP 40 & RP 13B',
       icon: Layers,
-      iconColor: 'text-emerald-600 bg-emerald-50',
+      iconColor: 'text-amber-800 bg-amber-100',
       description: 'Karakterisasi sifat fisik batuan inti bor (core plug routine & special), analisis PVT minyak mentah, uji injeksi surfaktan EOR, serta evaluasi reologi lumpur pemboran sumur migas.',
       scope: ['Porositas & Permeabilitas Rutin Batuan Inti', 'Analisis PVT Minyak Mentah (CCE, Flash, DLE)', 'Uji Injeksi Kimia Polimer & Surfaktan EOR', 'Petrografi Sayatan Tipis & Komposisi Mineral', 'Karakterisasi Tekanan Kapiler Batuan'],
       turnaround: '5 - 14 Hari Kerja',
@@ -85,7 +96,7 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
       title: 'Uji Korosi, Metalurgi & Failure Analysis',
       accreditation: 'NACE / AMPP Standards',
       icon: Activity,
-      iconColor: 'text-rose-600 bg-rose-50',
+      iconColor: 'text-[#FFE100] bg-neutral-900',
       description: 'Evaluasi laju korosi fasilitas perpipaan migas dan panas bumi, simulasi aliran dinamis, pengujian efisiensi inhibitor korosi dalam lingkungan CO2/H2S suhu tinggi, dan analisis patahan logam.',
       scope: ['Uji Bubble Test & Efisiensi Inhibitor Korosi', 'Rotating Cylinder Electrode (RCE) Simulasi Aliran', 'Uji Autoclave HPHT Suhu & Tekanan Ekstrem', 'Analisis Kegagalan Material (Failure Analysis)', 'Pengukuran Ketebalan Pipa & Sisa Umur Aset'],
       turnaround: '5 - 10 Hari Kerja',
@@ -97,7 +108,7 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
       title: 'Jasa Kalibrasi & Metrologi Tertelusur (LK-001)',
       accreditation: 'KAN LK-001-IDN (ISO/IEC 17025)',
       icon: Gauge,
-      iconColor: 'text-purple-600 bg-purple-50',
+      iconColor: 'text-amber-800 bg-amber-100',
       description: 'Layanan kalibrasi presisi instrumen pengukuran tekanan, suhu, massa, volume, serta meter arus migas baik di laboratorium maupun di lokasi fasilitas operasional pelanggan (on-site).',
       scope: ['Kalibrasi Pressure Gauge & DWT Standar', 'Kalibrasi Sensor Suhu RTD & Thermocouple', 'Kalibrasi Timbangan Analitik & Massa Standar', 'Kalibrasi Labu Ukur, Pipet & Buret Volumetrik', 'Verifikasi Custody Metering Flow & Prover Tank'],
       turnaround: '3 - 5 Hari Kerja',
@@ -114,11 +125,11 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
       <div className="max-w-7xl mx-auto px-4 sm:px-8">
         {/* Section Heading */}
         <div className="text-center max-w-3xl mx-auto mb-10">
-          <div className="inline-flex items-center space-x-1.5 text-xs font-bold uppercase tracking-wider text-blue-900 bg-blue-50 px-3 py-1 rounded-full mb-3 border border-blue-100">
-            <Award className="w-3.5 h-3.5 text-amber-500" />
+          <div className="inline-flex items-center space-x-1.5 text-xs font-bold uppercase tracking-wider text-amber-900 bg-amber-50 px-3 py-1 rounded-full mb-3 border border-amber-200">
+            <Award className="w-3.5 h-3.5 text-amber-600" />
             <span>Layanan Pengujian & Jasa Teknis BLU LEMIGAS</span>
           </div>
-          <h2 className="text-3xl sm:text-4xl font-extrabold text-[#0B2545] tracking-tight">
+          <h2 className="text-3xl sm:text-4xl font-extrabold text-neutral-900 tracking-tight">
             Solusi Mutu & Pengujian Migas Terlengkap
           </h2>
           <p className="text-slate-600 text-sm sm:text-base mt-2">
@@ -137,11 +148,11 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
             ].map((cat) => (
               <button
                 key={cat.id}
-                onClick={() => setActiveCategory(cat.id as any)}
-                className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+                onClick={() => setActiveCategory(cat.id as LayananCategory)}
+                className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                   activeCategory === cat.id
-                    ? 'bg-[#0B2545] text-amber-300 shadow-md scale-105'
-                    : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+                    ? 'bg-[#FFE100] text-neutral-950 shadow-md scale-105'
+                    : 'bg-slate-100 hover:bg-amber-50 text-slate-700'
                 }`}
               >
                 {cat.label}
@@ -157,7 +168,7 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
             return (
               <div
                 key={srv.id}
-                className="bg-slate-50/60 hover:bg-white rounded-2xl p-6 border border-slate-200 hover:border-blue-400 hover:shadow-xl transition-all duration-300 flex flex-col justify-between group"
+                className="bg-slate-50/60 hover:bg-white rounded-2xl p-6 border border-slate-200 hover:border-amber-500 hover:shadow-xl transition-all duration-300 flex flex-col justify-between group"
               >
                 <div>
                   {/* Top Bar of Card */}
@@ -165,13 +176,13 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
                     <div className={`p-3 rounded-xl ${srv.iconColor} shadow-xs group-hover:scale-110 transition-transform`}>
                       <Icon className="w-6 h-6" />
                     </div>
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-blue-900 bg-blue-100/70 px-2.5 py-1 rounded-full">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-amber-900 bg-amber-100/80 px-2.5 py-1 rounded-full">
                       {srv.accreditation}
                     </span>
                   </div>
 
                   {/* Title & Description */}
-                  <h3 className="text-lg font-bold text-slate-900 group-hover:text-blue-900 transition-colors">
+                  <h3 className="text-lg font-bold text-slate-900 group-hover:text-amber-800 transition-colors">
                     {srv.title}
                   </h3>
                   <p className="text-xs text-slate-600 mt-2 leading-relaxed">
@@ -186,7 +197,7 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
                     <ul className="space-y-1.5 text-xs text-slate-600">
                       {srv.scope.map((item, idx) => (
                         <li key={idx} className="flex items-start space-x-1.5">
-                          <CheckCircle className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0 mt-0.5" />
+                          <CheckCircle className="w-3.5 h-3.5 text-amber-600 flex-shrink-0 mt-0.5" />
                           <span>{item}</span>
                         </li>
                       ))}
@@ -201,7 +212,7 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
                   </div>
                   <button
                     onClick={() => setSelectedServiceModal(srv)}
-                    className="flex items-center space-x-1 text-xs font-bold text-blue-900 hover:text-blue-700 group-hover:translate-x-0.5 transition-transform"
+                    className="flex items-center space-x-1 text-xs font-bold text-amber-800 hover:text-amber-600 group-hover:translate-x-0.5 transition-transform"
                   >
                     <span>Detail & Tarif</span>
                     <ArrowRight className="w-3.5 h-3.5" />
@@ -213,15 +224,15 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
         </div>
 
         {/* Bottom Banner: Simulasi Biaya & Ajukan Sampel */}
-        <div className="mt-12 bg-gradient-to-r from-[#0B2545] via-[#133E87] to-[#0B2545] rounded-2xl p-6 sm:p-8 text-white flex flex-col md:flex-row items-center justify-between gap-6 shadow-xl">
+        <div className="mt-12 bg-gradient-to-r from-neutral-950 via-neutral-900 to-neutral-950 rounded-2xl p-6 sm:p-8 text-white flex flex-col md:flex-row items-center justify-between gap-6 shadow-xl border-b-4 border-[#FFE100]">
           <div className="space-y-1 text-center md:text-left">
-            <span className="text-xs font-bold uppercase tracking-wider text-amber-300">
+            <span className="text-xs font-bold uppercase tracking-wider text-[#FFE100]">
               Transparansi Tarif Badan Layanan Umum (BLU)
             </span>
             <h3 className="text-xl sm:text-2xl font-extrabold text-white">
               Ingin Mengetahui Estimasi Biaya Pengujian Resmi?
             </h3>
-            <p className="text-xs sm:text-sm text-slate-200 max-w-xl">
+            <p className="text-xs sm:text-sm text-neutral-300 max-w-xl">
               Gunakan Kalkulator Tarif Interaktif LEMIGAS berpedoman pada Peraturan Menteri Keuangan (PMK) No. 171/PMK.05/2018.
             </p>
           </div>
@@ -229,7 +240,7 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
           <div className="flex flex-wrap items-center gap-3">
             <button
               onClick={onOpenTarifModal}
-              className="px-5 py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs sm:text-sm transition-all shadow-md flex items-center space-x-2"
+              className="px-5 py-3 rounded-xl bg-[#FFE100] hover:bg-amber-400 text-neutral-950 font-bold text-xs sm:text-sm transition-all shadow-md flex items-center space-x-2"
             >
               <Sliders className="w-4 h-4" />
               <span>Simulasi Tarif PMK Sekarang</span>
@@ -253,10 +264,10 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
                     <selectedServiceModal.icon className="w-5 h-5" />
                   </div>
                   <div>
-                    <h3 className="text-lg font-bold text-[#0B2545]">
+                    <h3 className="text-lg font-bold text-neutral-900">
                       {selectedServiceModal.title}
                     </h3>
-                    <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
+                    <span className="text-xs font-semibold text-amber-900 bg-amber-100 px-2 py-0.5 rounded-full">
                       {selectedServiceModal.accreditation}
                     </span>
                   </div>
@@ -284,7 +295,7 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 bg-slate-50 p-4 rounded-xl border border-slate-200">
                     {selectedServiceModal.scope.map((item: string, idx: number) => (
                       <div key={idx} className="flex items-start space-x-1.5">
-                        <CheckCircle className="w-3.5 h-3.5 text-blue-700 flex-shrink-0 mt-0.5" />
+                        <CheckCircle className="w-3.5 h-3.5 text-amber-600 flex-shrink-0 mt-0.5" />
                         <span>{item}</span>
                       </div>
                     ))}
@@ -311,7 +322,7 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
                     setSelectedServiceModal(null);
                     onOpenTarifModal();
                   }}
-                  className="px-5 py-2 rounded-lg font-bold bg-[#0B2545] hover:bg-blue-800 text-amber-300"
+                  className="px-5 py-2 rounded-lg font-bold bg-[#FFE100] hover:bg-amber-400 text-neutral-950"
                 >
                   Hitung Estimasi Biaya
                 </button>

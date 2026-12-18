@@ -83,7 +83,7 @@ export const HeroSlider: React.FC<HeroSliderProps> = ({
   };
 
   return (
-    <div className="relative bg-[#07172B] overflow-hidden text-white">
+    <div className="relative bg-[#141414] overflow-hidden text-white">
       {/* Background Slides with overlay */}
       <div className="relative h-[530px] sm:h-[580px] lg:h-[620px] w-full">
         {slides.map((slide, index) => (
@@ -99,15 +99,15 @@ export const HeroSlider: React.FC<HeroSliderProps> = ({
               alt={slide.title}
               className="w-full h-full object-cover object-center scale-105 transform motion-safe:animate-pulse/10"
             />
-            <div className="absolute inset-0 bg-gradient-to-r from-[#07172B] via-[#0B2545]/90 to-transparent"></div>
-            <div className="absolute inset-0 bg-gradient-to-t from-[#07172B] via-transparent to-black/40"></div>
+            <div className="absolute inset-0 bg-gradient-to-r from-[#141414] via-[#1C1C1C]/90 to-transparent"></div>
+            <div className="absolute inset-0 bg-gradient-to-t from-[#141414] via-transparent to-black/40"></div>
 
             {/* Slide Content */}
             <div className="relative z-20 max-w-7xl mx-auto h-full px-4 sm:px-8 flex flex-col justify-center pb-24 sm:pb-28">
               <div className="max-w-2xl sm:max-w-3xl space-y-4">
                 {/* Government badge */}
-                <div className="inline-flex items-center space-x-2 bg-blue-900/80 backdrop-blur-md border border-amber-400/40 px-3.5 py-1.5 rounded-full text-xs font-semibold text-amber-300">
-                  <ShieldCheck className="w-3.5 h-3.5 text-amber-400" />
+                <div className="inline-flex items-center space-x-2 bg-neutral-900/90 backdrop-blur-md border border-[#FFE100]/50 px-3.5 py-1.5 rounded-full text-xs font-semibold text-[#FFE100]">
+                  <ShieldCheck className="w-3.5 h-3.5 text-[#FFE100]" />
                   <span>{slide.badge}</span>
                 </div>
 
@@ -125,7 +125,7 @@ export const HeroSlider: React.FC<HeroSliderProps> = ({
                 <div className="pt-2 flex flex-wrap items-center gap-3">
                   <button
                     onClick={slide.ctaAction}
-                    className="flex items-center space-x-2 bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold px-5 py-3 rounded-xl shadow-lg hover:shadow-amber-400/20 transition-all text-sm"
+                    className="flex items-center space-x-2 bg-[#FFE100] hover:bg-amber-400 text-neutral-950 font-bold px-5 py-3 rounded-xl shadow-lg hover:shadow-[#FFE100]/20 transition-all text-sm"
                   >
                     <span>{slide.ctaPrimary}</span>
                     <ArrowRight className="w-4 h-4" />
@@ -181,10 +181,10 @@ export const HeroSlider: React.FC<HeroSliderProps> = ({
           <div className="bg-white text-slate-800 p-4 sm:p-5 rounded-2xl shadow-xl border border-slate-100 flex flex-col justify-between hover:-translate-y-1 transition-transform">
             <div>
               <div className="flex items-center justify-between mb-2">
-                <span className="p-2 rounded-lg bg-amber-100 text-amber-700">
+                <span className="p-2 rounded-lg bg-amber-100 text-amber-800">
                   <FileSearch className="w-5 h-5" />
                 </span>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-950 bg-[#FFE100] px-2 py-0.5 rounded-full">
                   Live Tracking
                 </span>
               </div>
@@ -200,11 +200,11 @@ export const HeroSlider: React.FC<HeroSliderProps> = ({
                 placeholder="Kode Sampel..."
                 value={quickSearchCode}
                 onChange={(e) => setQuickSearchCode(e.target.value)}
-                className="w-full text-xs px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:border-blue-600 bg-slate-50 text-slate-800 font-mono"
+                className="w-full text-xs px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:border-amber-600 bg-slate-50 text-slate-800 font-mono"
               />
               <button
                 type="submit"
-                className="bg-[#0B2545] hover:bg-blue-800 text-amber-300 p-2 rounded-lg text-xs font-bold transition-colors flex-shrink-0"
+                className="bg-neutral-900 hover:bg-neutral-800 text-[#FFE100] p-2 rounded-lg text-xs font-bold transition-colors flex-shrink-0"
                 title="Lacak"
               >
                 <ArrowRight className="w-4 h-4" />
@@ -219,21 +219,21 @@ export const HeroSlider: React.FC<HeroSliderProps> = ({
           >
             <div>
               <div className="flex items-center justify-between mb-2">
-                <span className="p-2 rounded-lg bg-blue-100 text-blue-800 group-hover:bg-blue-900 group-hover:text-amber-300 transition-colors">
+                <span className="p-2 rounded-lg bg-amber-100 text-amber-800 group-hover:bg-[#FFE100] group-hover:text-neutral-950 transition-colors">
                   <Sliders className="w-5 h-5" />
                 </span>
-                <span className="text-[10px] font-bold uppercase text-blue-900 bg-blue-50 px-2 py-0.5 rounded-full">
+                <span className="text-[10px] font-bold uppercase text-amber-900 bg-amber-50 px-2 py-0.5 rounded-full">
                   PMK 171/2018
                 </span>
               </div>
-              <h3 className="font-bold text-slate-900 text-sm group-hover:text-blue-900 transition-colors">
+              <h3 className="font-bold text-slate-900 text-sm group-hover:text-amber-800 transition-colors">
                 Kalkulator Tarif Layanan
               </h3>
               <p className="text-xs text-slate-500 mt-1">
                 Hitung estimasi resmi pengujian BBM, pelumas, gas bumi, dan core analysis.
               </p>
             </div>
-            <div className="mt-3 text-xs font-bold text-blue-900 flex items-center space-x-1">
+            <div className="mt-3 text-xs font-bold text-amber-800 flex items-center space-x-1">
               <span>Buka Kalkulator Simulasi</span>
               <span className="group-hover:translate-x-1 transition-transform">→</span>
             </div>
@@ -246,21 +246,21 @@ export const HeroSlider: React.FC<HeroSliderProps> = ({
           >
             <div>
               <div className="flex items-center justify-between mb-2">
-                <span className="p-2 rounded-lg bg-emerald-100 text-emerald-800 group-hover:bg-emerald-600 group-hover:text-white transition-colors">
+                <span className="p-2 rounded-lg bg-amber-100 text-amber-800 group-hover:bg-[#FFE100] group-hover:text-neutral-950 transition-colors">
                   <FileCheck2 className="w-5 h-5" />
                 </span>
-                <span className="text-[10px] font-bold uppercase text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
+                <span className="text-[10px] font-bold uppercase text-amber-900 bg-amber-50 px-2 py-0.5 rounded-full">
                   QR Validasi
                 </span>
               </div>
-              <h3 className="font-bold text-slate-900 text-sm group-hover:text-emerald-800 transition-colors">
+              <h3 className="font-bold text-slate-900 text-sm group-hover:text-amber-800 transition-colors">
                 Validasi Sertifikat (SHU)
               </h3>
               <p className="text-xs text-slate-500 mt-1">
                 Verifikasi keaslian Sertifikat Hasil Uji dengan tanda tangan elektronik BSrE.
               </p>
             </div>
-            <div className="mt-3 text-xs font-bold text-emerald-700 flex items-center space-x-1">
+            <div className="mt-3 text-xs font-bold text-amber-800 flex items-center space-x-1">
               <span>Lihat Format Digital SHU</span>
               <span className="group-hover:translate-x-1 transition-transform">→</span>
             </div>
@@ -273,21 +273,21 @@ export const HeroSlider: React.FC<HeroSliderProps> = ({
           >
             <div>
               <div className="flex items-center justify-between mb-2">
-                <span className="p-2 rounded-lg bg-indigo-100 text-indigo-800 group-hover:bg-indigo-900 group-hover:text-white transition-colors">
+                <span className="p-2 rounded-lg bg-amber-100 text-amber-800 group-hover:bg-[#FFE100] group-hover:text-neutral-950 transition-colors">
                   <ShieldCheck className="w-5 h-5" />
                 </span>
-                <span className="text-[10px] font-bold uppercase text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-full">
+                <span className="text-[10px] font-bold uppercase text-amber-900 bg-amber-50 px-2 py-0.5 rounded-full">
                   ISO/IEC 17025
                 </span>
               </div>
-              <h3 className="font-bold text-slate-900 text-sm group-hover:text-indigo-900 transition-colors">
+              <h3 className="font-bold text-slate-900 text-sm group-hover:text-amber-800 transition-colors">
                 Akreditasi & Standar
               </h3>
               <p className="text-xs text-slate-500 mt-1">
                 LP-001-IDN, LK-001-IDN, dan LSPro-031 terakreditasi penuh oleh KAN Nasional.
               </p>
             </div>
-            <div className="mt-3 text-xs font-bold text-indigo-900 flex items-center space-x-1">
+            <div className="mt-3 text-xs font-bold text-amber-800 flex items-center space-x-1">
               <span>Profil & Sertifikasi</span>
               <span className="group-hover:translate-x-1 transition-transform">→</span>
             </div>

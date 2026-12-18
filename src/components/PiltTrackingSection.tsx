@@ -125,11 +125,11 @@ export const PiltTrackingSection: React.FC<PiltTrackingSectionProps> = ({
         {/* Header Title */}
         <div className="flex flex-col md:flex-row md:items-end justify-between mb-8 gap-4">
           <div>
-            <div className="inline-flex items-center space-x-2 text-xs font-bold uppercase tracking-wider text-blue-900 bg-blue-100/80 px-3 py-1 rounded-full mb-2">
-              <ShieldCheck className="w-3.5 h-3.5 text-blue-800" />
+            <div className="inline-flex items-center space-x-2 text-xs font-bold uppercase tracking-wider text-amber-900 bg-amber-100/80 px-3 py-1 rounded-full mb-2">
+              <ShieldCheck className="w-3.5 h-3.5 text-amber-800" />
               <span>Pusat Informasi Layanan Terpadu (PILT) LEMIGAS</span>
             </div>
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0B2545] tracking-tight">
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-neutral-900 tracking-tight">
               Sistem Pelacakan Sampel Pengujian Online
             </h2>
             <p className="text-slate-600 text-sm max-w-2xl mt-1">
@@ -140,7 +140,7 @@ export const PiltTrackingSection: React.FC<PiltTrackingSectionProps> = ({
           <div className="flex items-center gap-2">
             <button
               onClick={() => setShowRequestForm(true)}
-              className="flex items-center space-x-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow-xs transition-colors"
+              className="flex items-center space-x-2 bg-[#FFE100] hover:bg-amber-400 text-neutral-950 font-bold text-xs px-4 py-2.5 rounded-xl shadow-xs transition-colors"
             >
               <FilePlus2 className="w-4 h-4" />
               <span>Daftar Permohonan Uji Baru</span>
@@ -161,12 +161,12 @@ export const PiltTrackingSection: React.FC<PiltTrackingSectionProps> = ({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Masukkan Nomor Sampel (Contoh: LMG-2026-BBM-0492) atau Nama Perusahaan..."
-                className="w-full pl-11 pr-4 py-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-800 focus:border-transparent text-sm text-slate-800 font-mono"
+                className="w-full pl-11 pr-4 py-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-transparent text-sm text-slate-800 font-mono"
               />
             </div>
             <button
               type="submit"
-              className="w-full sm:w-auto px-6 py-3 bg-[#0B2545] hover:bg-blue-800 text-amber-300 font-bold text-sm rounded-xl transition-colors flex items-center justify-center space-x-2 shadow-xs"
+              className="w-full sm:w-auto px-6 py-3 bg-[#FFE100] hover:bg-amber-400 text-neutral-950 font-bold text-sm rounded-xl transition-colors flex items-center justify-center space-x-2 shadow-xs"
             >
               <Search className="w-4 h-4" />
               <span>Cari Status Sampel</span>
@@ -185,13 +185,13 @@ export const PiltTrackingSection: React.FC<PiltTrackingSectionProps> = ({
                 }}
                 className={`px-3 py-1.5 rounded-lg border font-mono transition-colors ${
                   selectedSample.sampleCode === item.sampleCode
-                    ? 'bg-blue-900 text-white border-blue-900 font-bold'
-                    : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'
+                    ? 'bg-neutral-900 text-[#FFE100] border-neutral-900 font-bold'
+                    : 'bg-slate-50 hover:bg-amber-50 text-slate-700 border-slate-200'
                 }`}
               >
                 {item.sampleCode}
                 <span className={`ml-1.5 text-[10px] px-1.5 py-0.2 rounded ${
-                  item.status === 'Selesai' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
+                  item.status === 'Selesai' ? 'bg-[#FFE100] text-neutral-950' : 'bg-amber-100 text-amber-900'
                 }`}>
                   {item.status}
                 </span>
@@ -204,20 +204,20 @@ export const PiltTrackingSection: React.FC<PiltTrackingSectionProps> = ({
         {selectedSample && (
           <div className="bg-white rounded-2xl shadow-md border border-slate-200 overflow-hidden">
             {/* Card Header */}
-            <div className="bg-gradient-to-r from-[#0B2545] to-[#133E87] p-6 text-white flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="bg-gradient-to-r from-neutral-950 to-neutral-900 p-6 text-white flex flex-col md:flex-row md:items-center justify-between gap-4 border-b-4 border-[#FFE100]">
               <div>
-                <div className="flex items-center space-x-2 text-xs text-amber-300 font-mono mb-1">
+                <div className="flex items-center space-x-2 text-xs text-[#FFE100] font-mono mb-1">
                   <span>Nomor Registrasi Sampel:</span>
-                  <strong className="text-white bg-blue-950 px-2.5 py-0.5 rounded border border-blue-800">
+                  <strong className="text-white bg-neutral-800 px-2.5 py-0.5 rounded border border-neutral-700">
                     {selectedSample.sampleCode}
                   </strong>
                 </div>
                 <h3 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
                   {selectedSample.sampleType}
                 </h3>
-                <p className="text-sm text-slate-200 mt-1 flex items-center gap-2">
+                <p className="text-sm text-neutral-200 mt-1 flex items-center gap-2">
                   <span>Pelanggan / Pemohon:</span>
-                  <strong className="text-white underline decoration-amber-400 underline-offset-4">
+                  <strong className="text-white underline decoration-[#FFE100] underline-offset-4">
                     {selectedSample.customerName}
                   </strong>
                 </p>
@@ -228,8 +228,8 @@ export const PiltTrackingSection: React.FC<PiltTrackingSectionProps> = ({
                 <div className="flex items-center space-x-2">
                   <span className={`px-3 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider ${
                     selectedSample.status === 'Selesai'
-                      ? 'bg-emerald-500 text-white'
-                      : 'bg-amber-400 text-slate-950'
+                      ? 'bg-[#FFE100] text-neutral-950'
+                      : 'bg-amber-300 text-neutral-950'
                   }`}>
                     Status: {selectedSample.status} ({selectedSample.progressPercent}%)
                   </span>
@@ -238,9 +238,9 @@ export const PiltTrackingSection: React.FC<PiltTrackingSectionProps> = ({
                 {selectedSample.status === 'Selesai' && (
                   <button
                     onClick={() => onOpenShuModal(selectedSample)}
-                    className="flex items-center space-x-2 bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-bold px-3.5 py-2 rounded-lg transition-colors shadow-xs"
+                    className="flex items-center space-x-2 bg-[#FFE100] hover:bg-amber-400 text-neutral-950 text-xs font-bold px-3.5 py-2 rounded-lg transition-colors shadow-xs"
                   >
-                    <FileCheck className="w-4 h-4 text-slate-950" />
+                    <FileCheck className="w-4 h-4 text-neutral-950" />
                     <span>Lihat / Cetak SHU Digital</span>
                   </button>
                 )}
@@ -263,9 +263,9 @@ export const PiltTrackingSection: React.FC<PiltTrackingSectionProps> = ({
                       {/* Step Circle Indicator */}
                       <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm mb-2 transition-all ${
                         isDone
-                          ? 'bg-emerald-600 text-white shadow-md'
+                          ? 'bg-neutral-900 text-[#FFE100] shadow-md'
                           : isCurrent
-                          ? 'bg-amber-500 text-slate-950 ring-4 ring-amber-200 font-extrabold shadow-md'
+                          ? 'bg-[#FFE100] text-neutral-950 ring-4 ring-amber-200 font-extrabold shadow-md'
                           : 'bg-slate-200 text-slate-500'
                       }`}>
                         {isDone ? <CheckCircle2 className="w-5 h-5" /> : st.step}
@@ -273,7 +273,7 @@ export const PiltTrackingSection: React.FC<PiltTrackingSectionProps> = ({
 
                       {/* Step Details */}
                       <span className={`text-xs font-bold ${
-                        isCurrent ? 'text-blue-900 font-extrabold' : 'text-slate-800'
+                        isCurrent ? 'text-amber-800 font-extrabold' : 'text-slate-800'
                       }`}>
                         {st.title}
                       </span>
@@ -288,7 +288,7 @@ export const PiltTrackingSection: React.FC<PiltTrackingSectionProps> = ({
               {/* Progress Line Bar */}
               <div className="w-full bg-slate-200 h-2 rounded-full mt-6 overflow-hidden">
                 <div 
-                  className="bg-gradient-to-r from-blue-700 via-amber-500 to-emerald-500 h-full transition-all duration-700"
+                  className="bg-gradient-to-r from-neutral-900 via-amber-500 to-[#FFE100] h-full transition-all duration-700"
                   style={{ width: `${selectedSample.progressPercent}%` }}
                 ></div>
               </div>
@@ -302,11 +302,11 @@ export const PiltTrackingSection: React.FC<PiltTrackingSectionProps> = ({
               </div>
               <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
                 <span className="text-[11px] font-semibold text-slate-500 block">Estimasi Penerbitan SHU:</span>
-                <span className="font-bold text-blue-900 text-sm">{selectedSample.estimatedCompletionDate}</span>
+                <span className="font-bold text-neutral-900 text-sm">{selectedSample.estimatedCompletionDate}</span>
               </div>
               <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
                 <span className="text-[11px] font-semibold text-slate-500 block">Nomor Sertifikat (SHU):</span>
-                <span className="font-mono font-bold text-emerald-700 text-sm">
+                <span className="font-mono font-bold text-amber-800 text-sm">
                   {selectedSample.shuNumber || 'Menunggu Selesai Pengujian'}
                 </span>
               </div>
@@ -315,8 +315,8 @@ export const PiltTrackingSection: React.FC<PiltTrackingSectionProps> = ({
             {/* Parameters Table */}
             <div className="p-6">
               <div className="flex items-center justify-between mb-4">
-                <h4 className="text-sm font-extrabold text-[#0B2545] uppercase tracking-wide flex items-center gap-2">
-                  <FileText className="w-4 h-4 text-blue-800" />
+                <h4 className="text-sm font-extrabold text-neutral-900 uppercase tracking-wide flex items-center gap-2">
+                  <FileText className="w-4 h-4 text-amber-700" />
                   <span>Daftar Parameter Uji & Hasil Pengujian Laboratorium</span>
                 </h4>
                 <span className="text-xs text-slate-500 font-medium">
@@ -326,7 +326,7 @@ export const PiltTrackingSection: React.FC<PiltTrackingSectionProps> = ({
 
               <div className="overflow-x-auto rounded-xl border border-slate-200">
                 <table className="w-full text-left text-xs text-slate-700">
-                  <thead className="bg-[#0B2545] text-white uppercase text-[11px] font-semibold tracking-wider">
+                  <thead className="bg-neutral-900 text-[#FFE100] uppercase text-[11px] font-semibold tracking-wider">
                     <tr>
                       <th className="py-3 px-4">Parameter Uji</th>
                       <th className="py-3 px-4">Metode Standar Acuan</th>
@@ -341,15 +341,15 @@ export const PiltTrackingSection: React.FC<PiltTrackingSectionProps> = ({
                         <td className="py-3 px-4 font-semibold text-slate-900">{param.name}</td>
                         <td className="py-3 px-4 font-mono text-slate-600">{param.method}</td>
                         <td className="py-3 px-4 text-slate-600">{param.spec}</td>
-                        <td className="py-3 px-4 font-bold text-blue-900 font-mono">
+                        <td className="py-3 px-4 font-bold text-amber-800 font-mono">
                           {param.result}
                         </td>
                         <td className="py-3 px-4 text-right">
                           <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold ${
                             param.status === 'Completed'
-                              ? 'bg-emerald-100 text-emerald-800'
+                              ? 'bg-[#FFE100] text-neutral-950'
                               : param.status === 'In Progress'
-                              ? 'bg-amber-100 text-amber-800'
+                              ? 'bg-amber-100 text-amber-900'
                               : 'bg-slate-100 text-slate-600'
                           }`}>
                             {param.status === 'Completed' ? 'Selesai' : param.status === 'In Progress' ? 'Uji Lab' : 'Antrean'}
@@ -380,7 +380,7 @@ export const PiltTrackingSection: React.FC<PiltTrackingSectionProps> = ({
             <div className="bg-white rounded-2xl shadow-2xl max-w-xl w-full p-6 max-h-[90vh] overflow-y-auto animate-in fade-in duration-200">
               <div className="flex items-center justify-between pb-4 border-b border-slate-200">
                 <div>
-                  <h3 className="text-lg font-bold text-[#0B2545]">
+                  <h3 className="text-lg font-bold text-neutral-900">
                     Pendaftaran Permohonan Pengujian Sampel (FPPU)
                   </h3>
                   <p className="text-xs text-slate-500">
@@ -397,12 +397,12 @@ export const PiltTrackingSection: React.FC<PiltTrackingSectionProps> = ({
 
               {formSuccess ? (
                 <div className="py-8 text-center space-y-3">
-                  <CheckCircle2 className="w-12 h-12 text-emerald-600 mx-auto" />
+                  <CheckCircle2 className="w-12 h-12 text-amber-600 mx-auto" />
                   <h4 className="text-lg font-bold text-slate-800">
                     Permohonan Berhasil Terdaftar!
                   </h4>
                   <p className="text-xs text-slate-600">
-                    Nomor registrasi sampel Anda adalah: <strong className="font-mono text-blue-900">{formSuccess}</strong>. Silakan serahkan fisik sampel ke loket PILT Cipulir.
+                    Nomor registrasi sampel Anda adalah: <strong className="font-mono text-amber-800">{formSuccess}</strong>. Silakan serahkan fisik sampel ke loket PILT Cipulir.
                   </p>
                 </div>
               ) : (
@@ -417,7 +417,7 @@ export const PiltTrackingSection: React.FC<PiltTrackingSectionProps> = ({
                       placeholder="Contoh: PT Surya Migas Mandiri"
                       value={newCompany}
                       onChange={(e) => setNewCompany(e.target.value)}
-                      className="w-full text-xs px-3 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-800"
+                      className="w-full text-xs px-3 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500"
                     />
                   </div>
 
@@ -429,7 +429,7 @@ export const PiltTrackingSection: React.FC<PiltTrackingSectionProps> = ({
                       <select
                         value={newCommodity}
                         onChange={(e) => setNewCommodity(e.target.value)}
-                        className="w-full text-xs px-3 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-800"
+                        className="w-full text-xs px-3 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500"
                       >
                         <option>Bahan Bakar Minyak (BBM)</option>
                         <option>Biofuel / Biodiesel (B35 & B40)</option>
@@ -451,7 +451,7 @@ export const PiltTrackingSection: React.FC<PiltTrackingSectionProps> = ({
                         placeholder="Contoh: Tangki 04 - Pertalite"
                         value={newSampleName}
                         onChange={(e) => setNewSampleName(e.target.value)}
-                        className="w-full text-xs px-3 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-800"
+                        className="w-full text-xs px-3 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500"
                       />
                     </div>
                   </div>
@@ -466,7 +466,7 @@ export const PiltTrackingSection: React.FC<PiltTrackingSectionProps> = ({
                         placeholder="pic@perusahaan.co.id"
                         value={newEmail}
                         onChange={(e) => setNewEmail(e.target.value)}
-                        className="w-full text-xs px-3 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-800"
+                        className="w-full text-xs px-3 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500"
                       />
                     </div>
 
@@ -479,13 +479,13 @@ export const PiltTrackingSection: React.FC<PiltTrackingSectionProps> = ({
                         placeholder="0812-XXXX-XXXX"
                         value={newPhone}
                         onChange={(e) => setNewPhone(e.target.value)}
-                        className="w-full text-xs px-3 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-800"
+                        className="w-full text-xs px-3 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500"
                       />
                     </div>
                   </div>
 
-                  <div className="bg-slate-50 p-3 rounded-lg text-[11px] text-slate-600 border border-slate-200">
-                    ℹ️ <strong>Ketentuan Sampel:</strong> Sampel harus dikemas dalam wadah bersegel rapi sesuai standar keselamatan kerja migas. Kode registrasi resmi akan diterbitkan untuk pelacakan online.
+                  <div className="bg-amber-50/70 p-3 rounded-lg text-[11px] text-amber-950 border border-amber-200">
+                    <strong>Ketentuan Sampel:</strong> Sampel harus dikemas dalam wadah bersegel rapi sesuai standar keselamatan kerja migas. Kode registrasi resmi akan diterbitkan untuk pelacakan online.
                   </div>
 
                   <div className="flex justify-end space-x-2 pt-2">
@@ -498,7 +498,7 @@ export const PiltTrackingSection: React.FC<PiltTrackingSectionProps> = ({
                     </button>
                     <button
                       type="submit"
-                      className="px-5 py-2 rounded-lg text-xs font-bold bg-[#0B2545] hover:bg-blue-800 text-amber-300 shadow-xs"
+                      className="px-5 py-2 rounded-lg text-xs font-bold bg-[#FFE100] hover:bg-amber-400 text-neutral-950 shadow-xs"
                     >
                       Kirim Pendaftaran Permohonan
                     </button>

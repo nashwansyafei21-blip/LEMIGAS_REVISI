@@ -5,6 +5,7 @@ import {
   FileCheck2, 
   Mail, 
   MapPin, 
+  MessageCircle, 
   Phone, 
   PhoneCall, 
   ShieldCheck 
@@ -24,28 +25,40 @@ export const Footer: React.FC<FooterProps> = ({
   onOpenTarifModal
 }) => {
   return (
-    <footer className="bg-[#07172B] text-slate-300 text-xs border-t-4 border-amber-400">
+    <footer className="bg-[#141414] text-neutral-300 text-xs border-t-4 border-[#FFE100]">
       {/* Upper Footer: Main columns */}
       <div className="max-w-7xl mx-auto px-4 sm:px-8 py-12">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-8">
           {/* Column 1: Brand & Ministry Info (2 cols width on lg) */}
           <div className="lg:col-span-2 space-y-4">
             <div className="flex items-center space-x-3">
-              <div className="w-12 h-12 rounded-xl bg-[#0B2545] p-2 flex items-center justify-center border-2 border-amber-400 shadow-md">
-                <svg viewBox="0 0 100 100" className="w-full h-full text-amber-400" fill="currentColor">
-                  <polygon points="50,5 90,27 90,73 50,95 10,73 10,27" fill="none" stroke="#FFC700" strokeWidth="6" />
-                  <polygon points="50,18 78,34 78,66 50,82 22,66 22,34" fill="#0B2545" stroke="#FFC700" strokeWidth="3" />
-                  <circle cx="50" cy="50" r="14" fill="#FFC700" />
-                </svg>
-              </div>
+              <svg
+                viewBox="0 0 120 120"
+                className="w-11 h-11 flex-shrink-0"
+                aria-hidden="true"
+              >
+                <path
+                  d="M60 8 L108 30 L102 82 C99 98 80 109 60 114 C40 109 21 98 18 82 L12 30 Z"
+                  fill="#FFE100"
+                  stroke="#0A0A0A"
+                  strokeWidth="7"
+                  strokeLinejoin="round"
+                />
+                <line x1="60" y1="14" x2="60" y2="108" stroke="#0A0A0A" strokeWidth="5.5" />
+                <line x1="17" y1="58" x2="103" y2="58" stroke="#0A0A0A" strokeWidth="5.5" />
+                <path d="M27 38 Q39 27 50 32 M38 30 L48 52" fill="none" stroke="#0A0A0A" strokeWidth="5" strokeLinecap="round" />
+                <path d="M78 24 C86 34 89 45 81 51 C74 56 69 47 73 36 C74 32 76 28 78 24 Z" fill="#0A0A0A" />
+                <path d="M52 68 Q34 72 28 84 M53 79 Q40 84 36 94 M54 90 Q46 95 45 102" fill="none" stroke="#0A0A0A" strokeWidth="4.5" strokeLinecap="round" />
+                <path d="M76 66 L67 82 L76 82 L70 99 L88 78 L78 78 Z" fill="#0A0A0A" />
+              </svg>
               <div>
                 <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
-                  KEMENTERIAN ESDM &bull; DITJEN MIGAS
+                  KEMENTERIAN ESDM · DITJEN MIGAS
                 </span>
-                <h4 className="text-base font-extrabold text-white tracking-tight leading-none">
+                <h4 className="text-base font-extrabold text-white tracking-tight leading-none mt-0.5">
                   LEMIGAS
                 </h4>
-                <p className="text-[11px] text-slate-300">
+                <p className="text-[11px] text-slate-300 mt-0.5">
                   Balai Besar Pengujian Minyak dan Gas Bumi
                 </p>
               </div>
@@ -55,17 +68,9 @@ export const Footer: React.FC<FooterProps> = ({
               Instansi pemerintah berstatus Badan Layanan Umum (BLU) yang bergerak di bidang pengujian mutu, kalibrasi instrumen, sertifikasi produk, dan penelitian teknologi sektor minyak dan gas bumi sejak 11 Juni 1965.
             </p>
 
-            {/* Accreditation tags */}
-            <div className="pt-2 flex flex-wrap gap-2">
-              <span className="text-[10px] bg-blue-950 text-amber-300 border border-blue-800 px-2.5 py-1 rounded-md font-mono font-bold">
-                KAN LP-001-IDN
-              </span>
-              <span className="text-[10px] bg-blue-950 text-amber-300 border border-blue-800 px-2.5 py-1 rounded-md font-mono font-bold">
-                KAN LK-001-IDN
-              </span>
-              <span className="text-[10px] bg-blue-950 text-amber-300 border border-blue-800 px-2.5 py-1 rounded-md font-mono font-bold">
-                LSPro-031-IDN
-              </span>
+            {/* Accreditation metadata */}
+            <div className="pt-1 text-[11px] font-mono text-[#FFE100]">
+              KAN LP-001-IDN · KAN LK-001-IDN · LSPro-031-IDN
             </div>
           </div>
 
@@ -177,16 +182,25 @@ export const Footer: React.FC<FooterProps> = ({
                 <span>Jl. Ciledug Raya Kav. 109, Cipulir, Kebayoran Lama, Jakarta Selatan 12230</span>
               </div>
               <div className="flex items-center space-x-2">
-                <Phone className="w-4 h-4 text-emerald-400 flex-shrink-0" />
+                <Phone className="w-4 h-4 text-[#FFE100] flex-shrink-0" />
                 <span>(021) 7394422 / 7246150</span>
               </div>
+              <a
+                href={LEMIGAS_INFO.whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center space-x-2 text-[#FFE100] hover:text-amber-300 transition-colors font-semibold"
+              >
+                <MessageCircle className="w-4 h-4 text-[#FFE100] flex-shrink-0" />
+                <span>WhatsApp PILT: {LEMIGAS_INFO.whatsapp}</span>
+              </a>
               <div className="flex items-center space-x-2">
                 <PhoneCall className="w-4 h-4 text-amber-400 flex-shrink-0" />
                 <span>Call Center ESDM: <strong className="text-white">136</strong></span>
               </div>
               <div className="flex items-center space-x-2">
-                <Mail className="w-4 h-4 text-sky-400 flex-shrink-0" />
-                <span className="truncate">info.lemigas@esdm.go.id</span>
+                <Mail className="w-4 h-4 text-[#FFE100] flex-shrink-0" />
+                <span className="truncate">{LEMIGAS_INFO.piltEmail}</span>
               </div>
             </div>
           </div>
@@ -223,7 +237,7 @@ export const Footer: React.FC<FooterProps> = ({
       </div>
 
       {/* Bottom Copyright Bar */}
-      <div className="bg-[#040E1B] py-4 px-4 sm:px-8 border-t border-slate-900 text-slate-500 text-[11px]">
+      <div className="bg-[#0B0B0B] py-4 px-4 sm:px-8 border-t border-neutral-800 text-neutral-400 text-[11px]">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left">
           <p>
             &copy; 2026 Balai Besar Pengujian Minyak dan Gas Bumi (LEMIGAS) &bull; Direktorat Jenderal Minyak dan Gas Bumi, Kementerian ESDM RI. Hak Cipta Dilindungi Undang-Undang.

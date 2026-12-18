@@ -12,18 +12,27 @@ import {
   UserCheck 
 } from 'lucide-react';
 import { LABORATORIES_DATA } from '../data/lemigasData';
-import { Laboratory } from '../types';
+import { LabDivision, Laboratory } from '../types';
 
 interface LaboratoriesSectionProps {
   onOpenTarifModal: () => void;
   onOpenSampleTracker: () => void;
+  selectedDivision?: LabDivision;
+  onChangeDivision?: (div: LabDivision) => void;
 }
 
 export const LaboratoriesSection: React.FC<LaboratoriesSectionProps> = ({
   onOpenTarifModal,
-  onOpenSampleTracker
+  onOpenSampleTracker,
+  selectedDivision: controlledDivision,
+  onChangeDivision
 }) => {
-  const [selectedDivision, setSelectedDivision] = useState<'all' | 'hilir' | 'hulu' | 'penunjang'>('all');
+  const [localDivision, setLocalDivision] = useState<LabDivision>('all');
+  const selectedDivision = controlledDivision ?? localDivision;
+  const setSelectedDivision = (div: LabDivision) => {
+    setLocalDivision(div);
+    onChangeDivision?.(div);
+  };
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedLabModal, setSelectedLabModal] = useState<Laboratory | null>(null);
 
@@ -40,11 +49,11 @@ export const LaboratoriesSection: React.FC<LaboratoriesSectionProps> = ({
       <div className="max-w-7xl mx-auto px-4 sm:px-8">
         {/* Section Header */}
         <div className="text-center max-w-3xl mx-auto mb-10">
-          <div className="inline-flex items-center space-x-1.5 text-xs font-bold uppercase tracking-wider text-blue-900 bg-blue-50 px-3 py-1 rounded-full mb-3 border border-blue-200">
-            <Microscope className="w-3.5 h-3.5 text-blue-800" />
+          <div className="inline-flex items-center space-x-1.5 text-xs font-bold uppercase tracking-wider text-amber-900 bg-amber-50 px-3 py-1 rounded-full mb-3 border border-amber-200">
+            <Microscope className="w-3.5 h-3.5 text-amber-700" />
             <span>Fasilitas Pengujian Berstandar Dunia</span>
           </div>
-          <h2 className="text-3xl sm:text-4xl font-extrabold text-[#0B2545] tracking-tight">
+          <h2 className="text-3xl sm:text-4xl font-extrabold text-neutral-900 tracking-tight">
             Laboratorium Pengujian & Kalibrasi LEMIGAS
           </h2>
           <p className="text-slate-600 text-sm sm:text-base mt-2">
@@ -62,11 +71,11 @@ export const LaboratoriesSection: React.FC<LaboratoriesSectionProps> = ({
               ].map((tab) => (
                 <button
                   key={tab.id}
-                  onClick={() => setSelectedDivision(tab.id as any)}
-                  className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+                  onClick={() => setSelectedDivision(tab.id as LabDivision)}
+                  className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                     selectedDivision === tab.id
-                      ? 'bg-[#0B2545] text-amber-300 shadow-md scale-105'
-                      : 'bg-white hover:bg-slate-200 text-slate-700 border border-slate-200'
+                      ? 'bg-[#FFE100] text-neutral-950 shadow-md scale-105'
+                      : 'bg-white hover:bg-amber-50 text-slate-700 border border-slate-200'
                   }`}
                 >
                   {tab.label}
@@ -82,7 +91,7 @@ export const LaboratoriesSection: React.FC<LaboratoriesSectionProps> = ({
                 placeholder="Cari alat atau nama lab..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full text-xs pl-9 pr-3 py-2 rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-800"
+                className="w-full text-xs pl-9 pr-3 py-2 rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-amber-500"
               />
             </div>
           </div>
@@ -93,7 +102,7 @@ export const LaboratoriesSection: React.FC<LaboratoriesSectionProps> = ({
           {filteredLabs.map((lab) => (
             <div
               key={lab.id}
-              className="bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between group"
+              className="bg-white rounded-2xl overflow-hidden border border-slate-200 hover:border-amber-500 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between group"
             >
               <div>
                 {/* Lab Image & Badge */}
@@ -103,14 +112,14 @@ export const LaboratoriesSection: React.FC<LaboratoriesSectionProps> = ({
                     alt={lab.name}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent"></div>
+                  <div className="absolute inset-0 bg-gradient-to-t from-neutral-950/85 via-transparent to-transparent"></div>
                   
-                  <div className="absolute top-3 left-3 bg-blue-900/90 text-amber-300 backdrop-blur-xs text-[10px] font-bold px-2.5 py-1 rounded-full border border-amber-300/30">
+                  <div className="absolute top-3 left-3 bg-neutral-900/90 text-[#FFE100] backdrop-blur-xs text-[10px] font-bold px-2.5 py-1 rounded-full border border-[#FFE100]/40">
                     {lab.kanAccreditation}
                   </div>
 
                   <div className="absolute bottom-3 left-3 right-3 text-white">
-                    <span className="text-[10px] uppercase font-bold text-amber-300 block">
+                    <span className="text-[10px] uppercase font-bold text-[#FFE100] block">
                       {lab.division === 'hilir' ? 'Divisi Hilir Migas' : lab.division === 'hulu' ? 'Divisi Hulu Migas' : 'Divisi Penunjang Teknis'}
                     </span>
                     <h3 className="font-extrabold text-base leading-snug drop-shadow-sm">
@@ -128,7 +137,7 @@ export const LaboratoriesSection: React.FC<LaboratoriesSectionProps> = ({
                   {/* Highlights: Instruments */}
                   <div className="mt-4 pt-3 border-t border-slate-100">
                     <span className="text-[11px] font-bold text-slate-800 flex items-center space-x-1.5 mb-2">
-                      <Cpu className="w-3.5 h-3.5 text-blue-800" />
+                      <Cpu className="w-3.5 h-3.5 text-amber-700" />
                       <span>Instrumen & Peralatan Utama:</span>
                     </span>
                     <div className="flex flex-wrap gap-1.5">
@@ -141,7 +150,7 @@ export const LaboratoriesSection: React.FC<LaboratoriesSectionProps> = ({
                         </span>
                       ))}
                       {lab.instruments.length > 3 && (
-                        <span className="text-[10px] bg-blue-50 text-blue-900 px-2 py-1 rounded-md font-bold">
+                        <span className="text-[10px] bg-amber-100 text-amber-900 px-2 py-1 rounded-md font-bold">
                           +{lab.instruments.length - 3} lainnya
                         </span>
                       )}
@@ -158,7 +167,7 @@ export const LaboratoriesSection: React.FC<LaboratoriesSectionProps> = ({
                   </div>
                   <button
                     onClick={() => setSelectedLabModal(lab)}
-                    className="flex items-center space-x-1 text-xs font-bold text-blue-900 hover:text-blue-700 group-hover:translate-x-0.5 transition-transform"
+                    className="flex items-center space-x-1 text-xs font-bold text-amber-800 hover:text-amber-600 group-hover:translate-x-0.5 transition-transform"
                   >
                     <span>Eksplorasi Lab</span>
                     <ChevronRight className="w-4 h-4" />
@@ -210,7 +219,7 @@ export const LaboratoriesSection: React.FC<LaboratoriesSectionProps> = ({
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     {selectedLabModal.instruments.map((item, idx) => (
                       <div key={idx} className="p-2.5 rounded-lg bg-slate-50 border border-slate-200 font-mono text-[11px] flex items-center space-x-2">
-                        <span className="w-1.5 h-1.5 rounded-full bg-blue-700 flex-shrink-0"></span>
+                        <span className="w-1.5 h-1.5 rounded-full bg-amber-500 flex-shrink-0"></span>
                         <span>{item}</span>
                       </div>
                     ))}
@@ -224,19 +233,19 @@ export const LaboratoriesSection: React.FC<LaboratoriesSectionProps> = ({
                   <ul className="space-y-1.5">
                     {selectedLabModal.capabilities.map((cap, idx) => (
                       <li key={idx} className="flex items-start space-x-2">
-                        <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0 mt-0.5" />
+                        <CheckCircle2 className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
                         <span>{cap}</span>
                       </li>
                     ))}
                   </ul>
                 </div>
 
-                <div className="p-3 bg-blue-50 rounded-xl border border-blue-200 flex items-center justify-between">
+                <div className="p-3 bg-amber-50 rounded-xl border border-amber-200 flex items-center justify-between">
                   <div>
-                    <span className="text-[11px] text-blue-900 font-semibold block">Penanggung Jawab Teknis:</span>
+                    <span className="text-[11px] text-amber-900 font-semibold block">Penanggung Jawab Teknis:</span>
                     <strong className="text-sm text-slate-900">{selectedLabModal.head}</strong>
                   </div>
-                  <span className="text-xs px-2.5 py-1 bg-blue-900 text-amber-300 font-bold rounded-lg">
+                  <span className="text-xs px-2.5 py-1 bg-neutral-900 text-[#FFE100] font-bold rounded-lg">
                     Standar ASTM / ISO / SNI
                   </span>
                 </div>
@@ -254,7 +263,7 @@ export const LaboratoriesSection: React.FC<LaboratoriesSectionProps> = ({
                     setSelectedLabModal(null);
                     onOpenTarifModal();
                   }}
-                  className="px-5 py-2 rounded-lg font-bold bg-[#0B2545] hover:bg-blue-800 text-amber-300"
+                  className="px-5 py-2 rounded-lg font-bold bg-[#FFE100] hover:bg-amber-400 text-neutral-950"
                 >
                   Simulasi Tarif Uji Lab Ini
                 </button>
