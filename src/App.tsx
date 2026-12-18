@@ -38,6 +38,7 @@ import { Footer } from './components/Footer';
 import { ShuModal } from './components/ShuModal';
 import { WhatsAppWidget } from './components/WhatsAppWidget';
 import { MOCK_SAMPLES } from './data/lemigasData';
+import { LanguageContext } from './context/LanguageContext';
 import {
   LabDivision,
   LayananCategory,
@@ -58,6 +59,10 @@ export default function App() {
   const [shuSampleData, setShuSampleData] = useState<SampleTracking | null>(null);
   const [fontSizeLevel, setFontSizeLevel] = useState<number>(0);
   const [lang, setLang] = useState<'ID' | 'EN'>('ID');
+
+  useEffect(() => {
+    document.documentElement.lang = lang === 'EN' ? 'en' : 'id';
+  }, [lang]);
 
   const handleNavigateWithSubTab = (tab: NavigationTab, subTab?: string) => {
     setCurrentTab(tab);
@@ -126,263 +131,317 @@ export default function App() {
   const fontClass = fontSizeLevel === 1 ? 'text-[105%]' : fontSizeLevel === 2 ? 'text-[112%]' : '';
 
   return (
-    <div className={`min-h-screen flex flex-col bg-slate-50 text-slate-800 transition-all ${fontClass}`}>
-      {/* 1. Header with Government Topbar and Responsive Navbar */}
-      <Header
-        currentTab={currentTab}
-        setCurrentTab={setCurrentTab}
-        onSelectSubTab={handleNavigateWithSubTab}
-        onOpenSampleTracker={handleOpenSampleTracker}
-        onOpenTarifModal={handleOpenTarifModal}
-        fontSizeLevel={fontSizeLevel}
-        setFontSizeLevel={setFontSizeLevel}
-        lang={lang}
-        setLang={setLang}
-      />
+    <LanguageContext.Provider value={{ lang, setLang }}>
+      <div className={`min-h-screen flex flex-col bg-slate-50 text-slate-800 transition-all ${fontClass}`}>
+        {/* 1. Header with Government Topbar and Responsive Navbar */}
+        <Header
+          currentTab={currentTab}
+          setCurrentTab={setCurrentTab}
+          onSelectSubTab={handleNavigateWithSubTab}
+          onOpenSampleTracker={handleOpenSampleTracker}
+          onOpenTarifModal={handleOpenTarifModal}
+          fontSizeLevel={fontSizeLevel}
+          setFontSizeLevel={setFontSizeLevel}
+          lang={lang}
+          setLang={setLang}
+        />
 
-      {/* Main Content Area */}
-      <main className="flex-1">
-        {/* Render for Tab: BERANDA (ESDM-style Homepage) */}
-        {currentTab === 'beranda' && (
-          <HomeEsdmView
-            lang={lang}
-            onNavigateTab={(tab) => {
-              setCurrentTab(tab);
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
-            onOpenSampleTracker={handleOpenSampleTracker}
-            onOpenTarifModal={handleOpenTarifModal}
-            onOpenShuModal={handleOpenShuModal}
+        {/* Main Content Area */}
+        <main className="flex-1">
+          {/* Render for Tab: BERANDA (ESDM-style Homepage) */}
+          {currentTab === 'beranda' && (
+            <HomeEsdmView
+              lang={lang}
+              onNavigateTab={(tab) => {
+                setCurrentTab(tab);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              onOpenSampleTracker={handleOpenSampleTracker}
+              onOpenTarifModal={handleOpenTarifModal}
+              onOpenShuModal={handleOpenShuModal}
+            />
+          )}
+
+          {/* Render for Tab: PROFIL */}
+          {currentTab === 'profil' && (
+            <div>
+              <div className="bg-neutral-900 text-white py-10 px-4 sm:px-8 border-b-4 border-[#FFE100]">
+                <div className="max-w-7xl mx-auto">
+                  <div className="flex items-center space-x-2 text-xs text-[#FFE100] mb-2">
+                    <button onClick={() => setCurrentTab('beranda')} className="hover:underline">
+                      {lang === 'EN' ? 'Home' : 'Beranda'}
+                    </button>
+                    <span>/</span>
+                    <span>{lang === 'EN' ? 'LEMIGAS Profile' : 'Profil LEMIGAS'}</span>
+                  </div>
+                  <h1 className="text-3xl font-extrabold text-white tracking-tight">
+                    {lang === 'EN'
+                      ? 'Profile of the Oil and Gas Testing Center (LEMIGAS)'
+                      : 'Profil Lembaga Balai Besar Pengujian Minyak dan Gas Bumi'}
+                  </h1>
+                  <p className="text-xs sm:text-sm text-slate-300 mt-1 max-w-2xl">
+                    {lang === 'EN'
+                      ? 'Heritage, vision & mission, core duties & functions (TUSI), organizational structure, and international quality accreditations.'
+                      : 'Sejarah, visi misi, tugas pokok dan fungsi (TUSI), struktur organisasi, serta akreditasi mutu standar internasional.'}
+                  </p>
+                </div>
+              </div>
+              <ProfilSection
+                activeSubTab={profilSubTab}
+                onChangeSubTab={setProfilSubTab}
+              />
+            </div>
+          )}
+
+          {/* Render for Tab: LAYANAN */}
+          {currentTab === 'layanan' && (
+            <div>
+              <div className="bg-neutral-900 text-white py-10 px-4 sm:px-8 border-b-4 border-[#FFE100]">
+                <div className="max-w-7xl mx-auto">
+                  <div className="flex items-center space-x-2 text-xs text-[#FFE100] mb-2">
+                    <button onClick={() => setCurrentTab('beranda')} className="hover:underline">
+                      {lang === 'EN' ? 'Home' : 'Beranda'}
+                    </button>
+                    <span>/</span>
+                    <span>{lang === 'EN' ? 'Testing Services' : 'Layanan Pengujian'}</span>
+                  </div>
+                  <h1 className="text-3xl font-extrabold text-white tracking-tight">
+                    {lang === 'EN'
+                      ? 'Oil & Gas Testing and Product Certification Services'
+                      : 'Layanan Pengujian & Sertifikasi Produk Migas'}
+                  </h1>
+                  <p className="text-xs sm:text-sm text-slate-300 mt-1 max-w-2xl">
+                    {lang === 'EN'
+                      ? 'Fuel oil, Biofuel (B35 & B40), NPT lubricants, natural gas, reservoir fluids, corrosion testing, and traceable calibration.'
+                      : 'Pengujian BBM, Biofuel (B35 & B40), pelumas NPT, gas bumi, fluida reservoir, korosi, dan kalibrasi tertelusur.'}
+                  </p>
+                </div>
+              </div>
+              <ServicesSection
+                activeCategory={layananCategory}
+                onChangeCategory={setLayananCategory}
+                onOpenTarifModal={handleOpenTarifModal}
+                onOpenSampleTracker={() => handleOpenSampleTracker()}
+              />
+            </div>
+          )}
+
+          {/* Render for Tab: LABORATORIUM */}
+          {currentTab === 'laboratorium' && (
+            <div>
+              <div className="bg-neutral-900 text-white py-10 px-4 sm:px-8 border-b-4 border-[#FFE100]">
+                <div className="max-w-7xl mx-auto">
+                  <div className="flex items-center space-x-2 text-xs text-[#FFE100] mb-2">
+                    <button onClick={() => setCurrentTab('beranda')} className="hover:underline">
+                      {lang === 'EN' ? 'Home' : 'Beranda'}
+                    </button>
+                    <span>/</span>
+                    <span>{lang === 'EN' ? 'Laboratories' : 'Laboratorium'}</span>
+                  </div>
+                  <h1 className="text-3xl font-extrabold text-white tracking-tight">
+                    {lang === 'EN'
+                      ? 'KAN-Accredited Testing & Calibration Laboratories'
+                      : 'Laboratorium Pengujian & Kalibrasi Berstandar KAN'}
+                  </h1>
+                  <p className="text-xs sm:text-sm text-slate-300 mt-1 max-w-2xl">
+                    {lang === 'EN'
+                      ? 'Upstream, downstream, and technical support laboratories accredited under KAN LP-001-IDN and LK-001-IDN.'
+                      : 'Fasilitas laboratorium hulu, hilir, dan penunjang dengan akreditasi KAN LP-001-IDN dan LK-001-IDN.'}
+                  </p>
+                </div>
+              </div>
+              <LaboratoriesSection
+                selectedDivision={labDivision}
+                onChangeDivision={setLabDivision}
+                onOpenTarifModal={handleOpenTarifModal}
+                onOpenSampleTracker={() => handleOpenSampleTracker()}
+              />
+            </div>
+          )}
+
+          {/* Render for Tab: TARIF */}
+          {currentTab === 'tarif' && (
+            <div>
+              <div className="bg-neutral-900 text-white py-10 px-4 sm:px-8 border-b-4 border-[#FFE100]">
+                <div className="max-w-7xl mx-auto">
+                  <div className="flex items-center space-x-2 text-xs text-[#FFE100] mb-2">
+                    <button onClick={() => setCurrentTab('beranda')} className="hover:underline">
+                      {lang === 'EN' ? 'Home' : 'Beranda'}
+                    </button>
+                    <span>/</span>
+                    <span>{lang === 'EN' ? 'BLU Tariffs & Simulation' : 'Tarif BLU & Simulasi'}</span>
+                  </div>
+                  <h1 className="text-3xl font-extrabold text-white tracking-tight">
+                    {lang === 'EN'
+                      ? 'LEMIGAS BLU Service Tariff Calculator'
+                      : 'Kalkulator Tarif Layanan BLU LEMIGAS'}
+                  </h1>
+                  <p className="text-xs sm:text-sm text-slate-300 mt-1 max-w-2xl">
+                    {lang === 'EN'
+                      ? 'Official testing cost simulation under Minister of Finance Regulation No. 171/PMK.05/2018 with per-parameter fee and turnaround estimates.'
+                      : 'Simulasi biaya resmi berdasarkan PMK No. 171/PMK.05/2018 dengan rincian biaya per parameter uji dan waktu estimasi.'}
+                  </p>
+                </div>
+              </div>
+              <TarifCalculatorSection
+                onOpenSampleTracker={() => handleOpenSampleTracker()}
+                onOpenShuModal={() => handleOpenShuModal()}
+              />
+            </div>
+          )}
+
+          {/* Render for Tab: PILT */}
+          {currentTab === 'pilt' && (
+            <div>
+              <div className="bg-neutral-900 text-white py-10 px-4 sm:px-8 border-b-4 border-[#FFE100]">
+                <div className="max-w-7xl mx-auto">
+                  <div className="flex items-center space-x-2 text-xs text-[#FFE100] mb-2">
+                    <button onClick={() => setCurrentTab('beranda')} className="hover:underline">
+                      {lang === 'EN' ? 'Home' : 'Beranda'}
+                    </button>
+                    <span>/</span>
+                    <span>{lang === 'EN' ? 'Integrated Service Information Center (PILT)' : 'Pusat Informasi Layanan Terpadu (PILT)'}</span>
+                  </div>
+                  <h1 className="text-3xl font-extrabold text-white tracking-tight">
+                    {lang === 'EN'
+                      ? 'Integrated Service Information Center (PILT) Online'
+                      : 'Pusat Informasi Layanan Terpadu (PILT) Online'}
+                  </h1>
+                  <p className="text-xs sm:text-sm text-slate-300 mt-1 max-w-2xl">
+                    {lang === 'EN'
+                      ? 'Track your sample testing workflow, submit new testing applications digitally, and verify digital Certificates of Analysis (SHU).'
+                      : 'Lacak proses pengujian sampel Anda, ajukan sampel baru secara digital, dan periksa keaslian Sertifikat Hasil Uji (SHU).'}
+                  </p>
+                </div>
+              </div>
+              <PiltTrackingSection
+                initialCode={activeSampleCode}
+                onOpenShuModal={handleOpenShuModal}
+              />
+            </div>
+          )}
+
+          {/* Render for Tab: PUBLIKASI */}
+          {currentTab === 'publikasi' && (
+            <div>
+              <div className="bg-neutral-900 text-white py-10 px-4 sm:px-8 border-b-4 border-[#FFE100]">
+                <div className="max-w-7xl mx-auto">
+                  <div className="flex items-center space-x-2 text-xs text-[#FFE100] mb-2">
+                    <button onClick={() => setCurrentTab('beranda')} className="hover:underline">
+                      {lang === 'EN' ? 'Home' : 'Beranda'}
+                    </button>
+                    <span>/</span>
+                    <span>{lang === 'EN' ? 'Scientific Publications' : 'Publikasi Ilmiah'}</span>
+                  </div>
+                  <h1 className="text-3xl font-extrabold text-white tracking-tight">
+                    {lang === 'EN'
+                      ? 'Scientific Journals & Oil and Gas Research'
+                      : 'Jurnal Ilmiah & Riset Minyak dan Gas Bumi'}
+                  </h1>
+                  <p className="text-xs sm:text-sm text-slate-300 mt-1 max-w-2xl">
+                    {lang === 'EN'
+                      ? 'Official LEMIGAS research repository: LPMGB Journal (SINTA 2) and Scientific Contributions Oil and Gas (SCOG).'
+                      : 'Repositori naskah publikasi resmi LEMIGAS: Jurnal LPMGB (SINTA 2) dan Scientific Contributions Oil and Gas (SCOG).'}
+                  </p>
+                </div>
+              </div>
+              <PublicationsSection
+                selectedJournal={pubJournal}
+                onChangeJournal={setPubJournal}
+              />
+            </div>
+          )}
+
+          {/* Render for Tab: BERITA */}
+          {currentTab === 'berita' && (
+            <div>
+              <div className="bg-neutral-900 text-white py-10 px-4 sm:px-8 border-b-4 border-[#FFE100]">
+                <div className="max-w-7xl mx-auto">
+                  <div className="flex items-center space-x-2 text-xs text-[#FFE100] mb-2">
+                    <button onClick={() => setCurrentTab('beranda')} className="hover:underline">
+                      {lang === 'EN' ? 'Home' : 'Beranda'}
+                    </button>
+                    <span>/</span>
+                    <span>{lang === 'EN' ? 'News & Events' : 'Berita & Agenda'}</span>
+                  </div>
+                  <h1 className="text-3xl font-extrabold text-white tracking-tight">
+                    {lang === 'EN'
+                      ? 'Latest News, Events & Press Releases'
+                      : 'Kabar Terkini, Kegiatan & Siaran Pers'}
+                  </h1>
+                  <p className="text-xs sm:text-sm text-slate-300 mt-1 max-w-2xl">
+                    {lang === 'EN'
+                      ? 'Latest updates on research activities, national energy quality testing, and strategic LEMIGAS collaborations.'
+                      : 'Pembaruan informasi terkini kegiatan riset, pengujian energi nasional, serta kerja sama strategis LEMIGAS.'}
+                  </p>
+                </div>
+              </div>
+              <NewsSection />
+            </div>
+          )}
+
+          {/* Render for Tab: PPID & KONTAK */}
+          {(currentTab === 'ppid' || currentTab === 'kontak') && (
+            <div>
+              <div className="bg-neutral-900 text-white py-10 px-4 sm:px-8 border-b-4 border-[#FFE100]">
+                <div className="max-w-7xl mx-auto">
+                  <div className="flex items-center space-x-2 text-xs text-[#FFE100] mb-2">
+                    <button onClick={() => setCurrentTab('beranda')} className="hover:underline">
+                      {lang === 'EN' ? 'Home' : 'Beranda'}
+                    </button>
+                    <span>/</span>
+                    <span>
+                      {currentTab === 'ppid'
+                        ? lang === 'EN' ? 'PPID & Public Information' : 'PPID & Informasi Publik'
+                        : lang === 'EN' ? 'Service Contact' : 'Kontak Layanan'}
+                    </span>
+                  </div>
+                  <h1 className="text-3xl font-extrabold text-white tracking-tight">
+                    {currentTab === 'ppid'
+                      ? lang === 'EN' ? 'Public Information & Documentation Officer (PPID)' : 'Pejabat Pengelola Informasi & Dokumentasi'
+                      : lang === 'EN' ? 'Contact PILT LEMIGAS' : 'Hubungi PILT LEMIGAS'}
+                  </h1>
+                  <p className="text-xs sm:text-sm text-slate-300 mt-1 max-w-2xl">
+                    {lang === 'EN'
+                      ? 'Public information services, SP4N LAPOR! complaints, Whistleblowing System (WBS), and direct Cipulir office contacts.'
+                      : 'Informasi layanan publik, pengaduan SP4N LAPOR!, sistem pelaporan pelanggaran WBS, serta kontak langsung kantor Cipulir.'}
+                  </p>
+                </div>
+              </div>
+              <PpidSection />
+            </div>
+          )}
+        </main>
+
+        {/* Quick Sample Tracker on larger viewports + Official WhatsApp PILT Widget */}
+        <button
+          onClick={() => handleOpenSampleTracker()}
+          className="hidden md:flex fixed bottom-5 right-48 z-40 items-center space-x-2 bg-[#FFE100] hover:bg-amber-300 text-slate-950 font-extrabold text-xs px-4 py-3 rounded-full shadow-xl hover:scale-[1.03] transition-all border border-slate-900/10 cursor-pointer"
+        >
+          <FileSearch className="w-4 h-4 text-slate-950" />
+          <span>{lang === 'EN' ? 'Track PILT Sample' : 'Lacak Sampel PILT'}</span>
+        </button>
+
+        <WhatsAppWidget
+          lang={lang}
+          onOpenSampleTracker={() => handleOpenSampleTracker()}
+        />
+
+        {/* Official Certificate of Analysis (SHU) Modal */}
+        {isShuModalOpen && (
+          <ShuModal
+            sample={shuSampleData}
+            onClose={() => setIsShuModalOpen(false)}
           />
         )}
 
-        {/* Render for Tab: PROFIL */}
-        {currentTab === 'profil' && (
-          <div>
-            <div className="bg-neutral-900 text-white py-10 px-4 sm:px-8 border-b-4 border-[#FFE100]">
-              <div className="max-w-7xl mx-auto">
-                <div className="flex items-center space-x-2 text-xs text-[#FFE100] mb-2">
-                  <button onClick={() => setCurrentTab('beranda')} className="hover:underline">Beranda</button>
-                  <span>/</span>
-                  <span>Profil LEMIGAS</span>
-                </div>
-                <h1 className="text-3xl font-extrabold text-white tracking-tight">
-                  Profil Lembaga Balai Besar Pengujian Minyak dan Gas Bumi
-                </h1>
-                <p className="text-xs sm:text-sm text-slate-300 mt-1 max-w-2xl">
-                  Sejarah, visi misi, tugas pokok dan fungsi (TUSI), struktur organisasi, serta akreditasi mutu standar internasional.
-                </p>
-              </div>
-            </div>
-            <ProfilSection
-              activeSubTab={profilSubTab}
-              onChangeSubTab={setProfilSubTab}
-            />
-          </div>
-        )}
-
-        {/* Render for Tab: LAYANAN */}
-        {currentTab === 'layanan' && (
-          <div>
-            <div className="bg-neutral-900 text-white py-10 px-4 sm:px-8 border-b-4 border-[#FFE100]">
-              <div className="max-w-7xl mx-auto">
-                <div className="flex items-center space-x-2 text-xs text-[#FFE100] mb-2">
-                  <button onClick={() => setCurrentTab('beranda')} className="hover:underline">Beranda</button>
-                  <span>/</span>
-                  <span>Layanan Pengujian</span>
-                </div>
-                <h1 className="text-3xl font-extrabold text-white tracking-tight">
-                  Layanan Pengujian & Sertifikasi Produk Migas
-                </h1>
-                <p className="text-xs sm:text-sm text-slate-300 mt-1 max-w-2xl">
-                  Pengujian BBM, Biofuel (B35 & B40), pelumas NPT, gas bumi, fluida reservoir, korosi, dan kalibrasi tertelusur.
-                </p>
-              </div>
-            </div>
-            <ServicesSection
-              activeCategory={layananCategory}
-              onChangeCategory={setLayananCategory}
-              onOpenTarifModal={handleOpenTarifModal}
-              onOpenSampleTracker={() => handleOpenSampleTracker()}
-            />
-          </div>
-        )}
-
-        {/* Render for Tab: LABORATORIUM */}
-        {currentTab === 'laboratorium' && (
-          <div>
-            <div className="bg-neutral-900 text-white py-10 px-4 sm:px-8 border-b-4 border-[#FFE100]">
-              <div className="max-w-7xl mx-auto">
-                <div className="flex items-center space-x-2 text-xs text-[#FFE100] mb-2">
-                  <button onClick={() => setCurrentTab('beranda')} className="hover:underline">Beranda</button>
-                  <span>/</span>
-                  <span>Laboratorium</span>
-                </div>
-                <h1 className="text-3xl font-extrabold text-white tracking-tight">
-                  Laboratorium Pengujian & Kalibrasi Berstandar KAN
-                </h1>
-                <p className="text-xs sm:text-sm text-slate-300 mt-1 max-w-2xl">
-                  Fasilitas laboratorium hulu, hilir, dan penunjang dengan akreditasi KAN LP-001-IDN dan LK-001-IDN.
-                </p>
-              </div>
-            </div>
-            <LaboratoriesSection
-              selectedDivision={labDivision}
-              onChangeDivision={setLabDivision}
-              onOpenTarifModal={handleOpenTarifModal}
-              onOpenSampleTracker={() => handleOpenSampleTracker()}
-            />
-          </div>
-        )}
-
-        {/* Render for Tab: TARIF */}
-        {currentTab === 'tarif' && (
-          <div>
-            <div className="bg-neutral-900 text-white py-10 px-4 sm:px-8 border-b-4 border-[#FFE100]">
-              <div className="max-w-7xl mx-auto">
-                <div className="flex items-center space-x-2 text-xs text-[#FFE100] mb-2">
-                  <button onClick={() => setCurrentTab('beranda')} className="hover:underline">Beranda</button>
-                  <span>/</span>
-                  <span>Tarif BLU & Simulasi</span>
-                </div>
-                <h1 className="text-3xl font-extrabold text-white tracking-tight">
-                  Kalkulator Tarif Layanan BLU LEMIGAS
-                </h1>
-                <p className="text-xs sm:text-sm text-slate-300 mt-1 max-w-2xl">
-                  Simulasi biaya resmi berdasarkan PMK No. 171/PMK.05/2018 dengan rincian biaya per parameter uji dan waktu estimasi.
-                </p>
-              </div>
-            </div>
-            <TarifCalculatorSection
-              onOpenSampleTracker={() => handleOpenSampleTracker()}
-              onOpenShuModal={() => handleOpenShuModal()}
-            />
-          </div>
-        )}
-
-        {/* Render for Tab: PILT */}
-        {currentTab === 'pilt' && (
-          <div>
-            <div className="bg-neutral-900 text-white py-10 px-4 sm:px-8 border-b-4 border-[#FFE100]">
-              <div className="max-w-7xl mx-auto">
-                <div className="flex items-center space-x-2 text-xs text-[#FFE100] mb-2">
-                  <button onClick={() => setCurrentTab('beranda')} className="hover:underline">Beranda</button>
-                  <span>/</span>
-                  <span>Pusat Informasi Layanan Terpadu (PILT)</span>
-                </div>
-                <h1 className="text-3xl font-extrabold text-white tracking-tight">
-                  Pusat Informasi Layanan Terpadu (PILT) Online
-                </h1>
-                <p className="text-xs sm:text-sm text-slate-300 mt-1 max-w-2xl">
-                  Lacak proses pengujian sampel Anda, ajukan sampel baru secara digital, dan periksa keaslian Sertifikat Hasil Uji (SHU).
-                </p>
-              </div>
-            </div>
-            <PiltTrackingSection
-              initialCode={activeSampleCode}
-              onOpenShuModal={handleOpenShuModal}
-            />
-          </div>
-        )}
-
-        {/* Render for Tab: PUBLIKASI */}
-        {currentTab === 'publikasi' && (
-          <div>
-            <div className="bg-neutral-900 text-white py-10 px-4 sm:px-8 border-b-4 border-[#FFE100]">
-              <div className="max-w-7xl mx-auto">
-                <div className="flex items-center space-x-2 text-xs text-[#FFE100] mb-2">
-                  <button onClick={() => setCurrentTab('beranda')} className="hover:underline">Beranda</button>
-                  <span>/</span>
-                  <span>Publikasi Ilmiah</span>
-                </div>
-                <h1 className="text-3xl font-extrabold text-white tracking-tight">
-                  Jurnal Ilmiah & Riset Minyak dan Gas Bumi
-                </h1>
-                <p className="text-xs sm:text-sm text-slate-300 mt-1 max-w-2xl">
-                  Repositori naskah publikasi resmi LEMIGAS: Jurnal LPMGB (SINTA 2) dan Scientific Contributions Oil and Gas (SCOG).
-                </p>
-              </div>
-            </div>
-            <PublicationsSection
-              selectedJournal={pubJournal}
-              onChangeJournal={setPubJournal}
-            />
-          </div>
-        )}
-
-        {/* Render for Tab: BERITA */}
-        {currentTab === 'berita' && (
-          <div>
-            <div className="bg-neutral-900 text-white py-10 px-4 sm:px-8 border-b-4 border-[#FFE100]">
-              <div className="max-w-7xl mx-auto">
-                <div className="flex items-center space-x-2 text-xs text-[#FFE100] mb-2">
-                  <button onClick={() => setCurrentTab('beranda')} className="hover:underline">Beranda</button>
-                  <span>/</span>
-                  <span>Berita & Agenda</span>
-                </div>
-                <h1 className="text-3xl font-extrabold text-white tracking-tight">
-                  Kabar Terkini, Kegiatan & Siaran Pers
-                </h1>
-                <p className="text-xs sm:text-sm text-slate-300 mt-1 max-w-2xl">
-                  Pembaruan informasi terkini kegiatan riset, pengujian energi nasional, serta kerja sama strategis LEMIGAS.
-                </p>
-              </div>
-            </div>
-            <NewsSection />
-          </div>
-        )}
-
-        {/* Render for Tab: PPID & KONTAK */}
-        {(currentTab === 'ppid' || currentTab === 'kontak') && (
-          <div>
-            <div className="bg-neutral-900 text-white py-10 px-4 sm:px-8 border-b-4 border-[#FFE100]">
-              <div className="max-w-7xl mx-auto">
-                <div className="flex items-center space-x-2 text-xs text-[#FFE100] mb-2">
-                  <button onClick={() => setCurrentTab('beranda')} className="hover:underline">Beranda</button>
-                  <span>/</span>
-                  <span>{currentTab === 'ppid' ? 'PPID & Informasi Publik' : 'Kontak Layanan'}</span>
-                </div>
-                <h1 className="text-3xl font-extrabold text-white tracking-tight">
-                  {currentTab === 'ppid' ? 'Pejabat Pengelola Informasi & Dokumentasi' : 'Hubungi PILT LEMIGAS'}
-                </h1>
-                <p className="text-xs sm:text-sm text-slate-300 mt-1 max-w-2xl">
-                  Informasi layanan publik, pengaduan SP4N LAPOR!, sistem pelaporan pelanggaran WBS, serta kontak langsung kantor Cipulir.
-                </p>
-              </div>
-            </div>
-            <PpidSection />
-          </div>
-        )}
-      </main>
-
-      {/* Quick Sample Tracker on larger viewports + Official WhatsApp PILT Widget */}
-      <button
-        onClick={() => handleOpenSampleTracker()}
-        className="hidden md:flex fixed bottom-5 right-48 z-40 items-center space-x-2 bg-[#FFE100] hover:bg-amber-300 text-slate-950 font-extrabold text-xs px-4 py-3 rounded-full shadow-xl hover:scale-[1.03] transition-all border border-slate-900/10"
-      >
-        <FileSearch className="w-4 h-4 text-slate-950" />
-        <span>Lacak Sampel PILT</span>
-      </button>
-
-      <WhatsAppWidget
-        lang={lang}
-        onOpenSampleTracker={() => handleOpenSampleTracker()}
-      />
-
-      {/* Official Certificate of Analysis (SHU) Modal */}
-      {isShuModalOpen && (
-        <ShuModal
-          sample={shuSampleData}
-          onClose={() => setIsShuModalOpen(false)}
+        {/* 11. Government Footer */}
+        <Footer
+          onNavigateTab={(tab) => setCurrentTab(tab)}
+          onOpenSampleTracker={() => handleOpenSampleTracker()}
+          onOpenTarifModal={handleOpenTarifModal}
         />
-      )}
-
-      {/* 11. Government Footer */}
-      <Footer
-        onNavigateTab={(tab) => setCurrentTab(tab)}
-        onOpenSampleTracker={() => handleOpenSampleTracker()}
-        onOpenTarifModal={handleOpenTarifModal}
-      />
-    </div>
+      </div>
+    </LanguageContext.Provider>
   );
 }

@@ -20,6 +20,12 @@ import {
   NEWS_DATA,
   PUBLICATIONS_DATA
 } from '../data/lemigasData';
+import {
+  LABORATORIES_DATA_EN,
+  LEMIGAS_INFO_EN,
+  NEWS_DATA_EN,
+  PUBLICATIONS_DATA_EN
+} from '../data/lemigasDataEn';
 import { NavigationTab, NewsItem, PublicationItem, SampleTracking } from '../types';
 import { downloadPublicationPdf } from '../utils/pdfGenerator';
 
@@ -68,6 +74,20 @@ export const HomeEsdmView: React.FC<HomeEsdmViewProps> = ({
   const [activeInfographic, setActiveInfographic] = useState<InfographicItem | null>(null);
   const [activeVideo, setActiveVideo] = useState<VideoItem | null>(null);
   const [selectedPaper, setSelectedPaper] = useState<PublicationItem | null>(null);
+
+  const isEn = lang === 'EN';
+  const infoData = isEn ? LEMIGAS_INFO_EN : LEMIGAS_INFO;
+  const newsItems = isEn ? NEWS_DATA_EN : NEWS_DATA;
+  const labItems = isEn ? LABORATORIES_DATA_EN : LABORATORIES_DATA;
+  const pubItems = isEn ? PUBLICATIONS_DATA_EN : PUBLICATIONS_DATA;
+
+  const getNewsCatLabel = (cat: NewsItem['category']) => {
+    if (!isEn) return cat;
+    if (cat === 'Siaran Pers') return 'Press Release';
+    if (cat === 'Berita') return 'News';
+    if (cat === 'Kegiatan') return 'Events';
+    return 'Announcement';
+  };
 
   const heroSlides = [
     {
@@ -121,163 +141,291 @@ export const HomeEsdmView: React.FC<HomeEsdmViewProps> = ({
     return () => clearInterval(timer);
   }, [heroSlides.length]);
 
-  const infographics: InfographicItem[] = [
-    {
-      id: 'info-1',
-      kicker: 'Alur Layanan PILT',
-      title: '5 Tahap Pengujian Sampel Online',
-      metric: '98.6%',
-      metricLabel: 'Ketepatan Waktu SLA',
-      highlights: [
-        '1. Penerimaan & verifikasi segel sampel di PILT',
-        '2. Kaji ulang teknis & penetapan kode billing SIMPONI',
-        '3. Pengujian instrumen terakreditasi KAN',
-        '4. Validasi hasil oleh Manajer Teknis',
-        '5. Penerbitan SHU digital ber-QR Code BSrE'
-      ],
-      accentBg: 'bg-neutral-900',
-      actionLabel: 'Buka Pelacakan PILT',
-      action: () => onOpenSampleTracker()
-    },
-    {
-      id: 'info-2',
-      kicker: 'Mandatori Biofuel',
-      title: 'Kesiapan Uji Mutu Solar B35 & B40',
-      metric: '42+',
-      metricLabel: 'Parameter Uji Terakreditasi',
-      highlights: [
-        'Angka Setana Mesin CFR F5 (ASTM D613)',
-        'Kandungan FAME Biodiesel (EN 14078)',
-        'Filter Blocking Tendency & Stabilitas Oksidasi',
-        'Kandungan Sulfur Ultra-Rendah (Euro 4/5)'
-      ],
-      accentBg: 'bg-stone-900',
-      actionLabel: 'Lihat Layanan Pengujian',
-      action: () => onNavigateTab('layanan')
-    },
-    {
-      id: 'info-3',
-      kicker: 'Transparansi PNBP BLU',
-      title: 'Tarif Resmi PMK No. 171/2018',
-      metric: '30+',
-      metricLabel: 'Jenis Parameter Simulasi',
-      highlights: [
-        'Tarif transparan langsung dari regulasi Kemenkeu',
-        'Pembayaran non-tunai melalui kode billing SIMPONI',
-        'Bebas biaya perantara & pungutan liar (WBK/WBBM)',
-        'Estimasi durasi hari kerja terukur sejak registrasi'
-      ],
-      accentBg: 'bg-neutral-800',
-      actionLabel: 'Hitung Estimasi Biaya',
-      action: onOpenTarifModal
-    },
-    {
-      id: 'info-4',
-      kicker: 'Standar Mutu Nasional',
-      title: 'Akreditasi KAN Pertama di Indonesia',
-      metric: 'LP-001',
-      metricLabel: 'Sertifikasi ISO/IEC 17025',
-      highlights: [
-        'LP-001-IDN: Laboratorium Pengujian Migas',
-        'LK-001-IDN: Laboratorium Kalibrasi & Metrologi',
-        'LSPro-031-IDN: Sertifikasi Produk Pelumas NPT',
-        'PUP-005-IDN: Penyelenggara Uji Profisiensi'
-      ],
-      accentBg: 'bg-neutral-950',
-      actionLabel: 'Lihat Profil Akreditasi',
-      action: () => onNavigateTab('profil')
-    }
-  ];
+  const infographics: InfographicItem[] = isEn
+    ? [
+        {
+          id: 'info-1',
+          kicker: 'PILT Service Flow',
+          title: '5-Stage Online Sample Testing',
+          metric: '98.6%',
+          metricLabel: 'SLA On-Time Rate',
+          highlights: [
+            '1. Sample receipt & seal verification at PILT counter',
+            '2. Technical review & SIMPONI billing code issuance',
+            '3. KAN-accredited laboratory instrument testing',
+            '4. Results validation by Technical Manager',
+            '5. Digital SHU issuance with BSrE QR Code'
+          ],
+          accentBg: 'bg-neutral-900',
+          actionLabel: 'Open PILT Tracker',
+          action: () => onOpenSampleTracker()
+        },
+        {
+          id: 'info-2',
+          kicker: 'Biofuel Mandate',
+          title: 'B35 & B40 Diesel Quality Readiness',
+          metric: '42+',
+          metricLabel: 'Accredited Test Parameters',
+          highlights: [
+            'CFR F5 Engine Cetane Number (ASTM D613)',
+            'Biodiesel FAME Content (EN 14078)',
+            'Filter Blocking Tendency & Oxidation Stability',
+            'Ultra-Low Sulfur Content (Euro 4/5)'
+          ],
+          accentBg: 'bg-stone-900',
+          actionLabel: 'Explore Testing Services',
+          action: () => onNavigateTab('layanan')
+        },
+        {
+          id: 'info-3',
+          kicker: 'BLU PNBP Transparency',
+          title: 'Official Tariffs PMK No. 171/2018',
+          metric: '30+',
+          metricLabel: 'Simulated Parameter Types',
+          highlights: [
+            'Transparent tariffs regulated by Ministry of Finance',
+            'Cashless payment via SIMPONI billing code',
+            'Zero broker fees or unauthorized charges (WBK/WBBM)',
+            'Measurable working-day turnaround from registration'
+          ],
+          accentBg: 'bg-neutral-800',
+          actionLabel: 'Estimate Testing Cost',
+          action: onOpenTarifModal
+        },
+        {
+          id: 'info-4',
+          kicker: 'National Quality Standard',
+          title: "Indonesia's First KAN Accreditation",
+          metric: 'LP-001',
+          metricLabel: 'ISO/IEC 17025 Certification',
+          highlights: [
+            'LP-001-IDN: Oil & Gas Testing Laboratory',
+            'LK-001-IDN: Calibration & Metrology Laboratory',
+            'LSPro-031-IDN: NPT Lubricant Product Certification',
+            'PUP-005-IDN: Proficiency Testing Provider'
+          ],
+          accentBg: 'bg-neutral-950',
+          actionLabel: 'View Accreditation Profile',
+          action: () => onNavigateTab('profil')
+        }
+      ]
+    : [
+        {
+          id: 'info-1',
+          kicker: 'Alur Layanan PILT',
+          title: '5 Tahap Pengujian Sampel Online',
+          metric: '98.6%',
+          metricLabel: 'Ketepatan Waktu SLA',
+          highlights: [
+            '1. Penerimaan & verifikasi segel sampel di PILT',
+            '2. Kaji ulang teknis & penetapan kode billing SIMPONI',
+            '3. Pengujian instrumen terakreditasi KAN',
+            '4. Validasi hasil oleh Manajer Teknis',
+            '5. Penerbitan SHU digital ber-QR Code BSrE'
+          ],
+          accentBg: 'bg-neutral-900',
+          actionLabel: 'Buka Pelacakan PILT',
+          action: () => onOpenSampleTracker()
+        },
+        {
+          id: 'info-2',
+          kicker: 'Mandatori Biofuel',
+          title: 'Kesiapan Uji Mutu Solar B35 & B40',
+          metric: '42+',
+          metricLabel: 'Parameter Uji Terakreditasi',
+          highlights: [
+            'Angka Setana Mesin CFR F5 (ASTM D613)',
+            'Kandungan FAME Biodiesel (EN 14078)',
+            'Filter Blocking Tendency & Stabilitas Oksidasi',
+            'Kandungan Sulfur Ultra-Rendah (Euro 4/5)'
+          ],
+          accentBg: 'bg-stone-900',
+          actionLabel: 'Lihat Layanan Pengujian',
+          action: () => onNavigateTab('layanan')
+        },
+        {
+          id: 'info-3',
+          kicker: 'Transparansi PNBP BLU',
+          title: 'Tarif Resmi PMK No. 171/2018',
+          metric: '30+',
+          metricLabel: 'Jenis Parameter Simulasi',
+          highlights: [
+            'Tarif transparan langsung dari regulasi Kemenkeu',
+            'Pembayaran non-tunai melalui kode billing SIMPONI',
+            'Bebas biaya perantara & pungutan liar (WBK/WBBM)',
+            'Estimasi durasi hari kerja terukur sejak registrasi'
+          ],
+          accentBg: 'bg-neutral-800',
+          actionLabel: 'Hitung Estimasi Biaya',
+          action: onOpenTarifModal
+        },
+        {
+          id: 'info-4',
+          kicker: 'Standar Mutu Nasional',
+          title: 'Akreditasi KAN Pertama di Indonesia',
+          metric: 'LP-001',
+          metricLabel: 'Sertifikasi ISO/IEC 17025',
+          highlights: [
+            'LP-001-IDN: Laboratorium Pengujian Migas',
+            'LK-001-IDN: Laboratorium Kalibrasi & Metrologi',
+            'LSPro-031-IDN: Sertifikasi Produk Pelumas NPT',
+            'PUP-005-IDN: Penyelenggara Uji Profisiensi'
+          ],
+          accentBg: 'bg-neutral-950',
+          actionLabel: 'Lihat Profil Akreditasi',
+          action: () => onNavigateTab('profil')
+        }
+      ];
 
-  const videos: VideoItem[] = [
-    {
-      id: 'vid-01',
-      title: 'Mengenal Fasilitas Pengujian Biofuel B40 di Laboratorium BBM LEMIGAS',
-      duration: '00:13',
-      date: '26 Oktober 2026',
-      category: 'Liputan Teknologi',
-      thumbnail: '/src/assets/images/news_biofuel_b40_1797583352912.jpg',
-      videoUrl: '/videos/biofuel_b40.mp4',
-      summary:
-        'Penjelasan proses pengujian angka setana, viskositas suhu rendah, dan ketahanan oksidasi campuran biodiesel B40 untuk sektor transportasi dan kelistrikan nasional.',
-      highlights: [
-        'Uji kinerja ruang bakar mesin diesel dengan CFR Engine',
-        'Pemantauan kandungan air & monogliserida',
-        'Kesesuaian spesifikasi Kepdirjen Migas terbaru'
+  const videos: VideoItem[] = isEn
+    ? [
+        {
+          id: 'vid-01',
+          title: 'Inside the B40 Biofuel Testing Facilities at LEMIGAS Fuel Laboratory',
+          duration: '00:13',
+          date: 'October 26, 2026',
+          category: 'Technology Feature',
+          thumbnail: '/src/assets/images/news_biofuel_b40_1797583352912.jpg',
+          videoUrl: '/videos/biofuel_b40.mp4',
+          summary:
+            'Overview of cetane rating, low-temperature viscosity, and oxidation stability testing for B40 biodiesel blends supporting national transport and power sectors.',
+          highlights: [
+            'Diesel combustion chamber testing via CFR Engine',
+            'Moisture and monoglyceride content monitoring',
+            'Compliance with latest Directorate General of Oil and Gas specs'
+          ]
+        },
+        {
+          id: 'vid-02',
+          title: 'High-Pressure Corrosion Mitigation Simulation for Oil, Gas & Geothermal Pipelines',
+          duration: '00:13',
+          date: 'October 19, 2026',
+          category: 'Research Dissemination',
+          thumbnail: '/src/assets/images/news_corrosion_pipeline_1797583352773.jpg',
+          videoUrl: '/videos/korosi_hpht.mp4',
+          summary:
+            'Demonstration of HPHT Autoclave and Rotating Cylinder Electrode (RCE) equipment at LEMIGAS Corrosion Laboratory to evaluate CO2 and H2S corrosion inhibitor efficiency.',
+          highlights: [
+            'API 5L X65 carbon steel material evaluation',
+            'Multiphase flow simulation for offshore pipelines',
+            'Metal surface degradation analysis with SEM-EDX'
+          ]
+        },
+        {
+          id: 'vid-03',
+          title: 'Traceable Oil & Gas Custody Transfer Metrology and Calibration Standards',
+          duration: '00:13',
+          date: 'October 12, 2026',
+          category: 'Service Profile',
+          thumbnail: '/src/assets/images/lab_calibration_metrology_1797583352572.jpg',
+          videoUrl: '/videos/kalibrasi_lk001.mp4',
+          summary:
+            'Profile of LEMIGAS Calibration Laboratory LK-001-IDN ensuring precision for pressure, temperature, mass, and flow meters across refineries and oil terminals.',
+          highlights: [
+            'High-precision Dead Weight Tester (DWT)',
+            'On-site calibration at metering stations and storage tanks',
+            'Traceability to National Measurement Standards (SNSU)'
+          ]
+        }
       ]
-    },
-    {
-      id: 'vid-02',
-      title: 'Simulasi Penanggulangan Korosi Pipa Migas & Geothermal Bertekanan Tinggi',
-      duration: '00:13',
-      date: '19 Oktober 2026',
-      category: 'Diseminasi Riset',
-      thumbnail: '/src/assets/images/news_corrosion_pipeline_1797583352773.jpg',
-      videoUrl: '/videos/korosi_hpht.mp4',
-      summary:
-        'Demonstrasi alat HPHT Autoclave dan Rotating Cylinder Electrode (RCE) di Laboratorium Korosi LEMIGAS untuk mengevaluasi efisiensi inhibitor korosi CO2 dan H2S.',
-      highlights: [
-        'Pengujian material baja karbon API 5L X65',
-        'Simulasi laju alir fluida multifasa di pipa lepas pantai',
-        'Analisis kerusakan logam dengan SEM-EDX'
-      ]
-    },
-    {
-      id: 'vid-03',
-      title: 'Metrologi & Kalibrasi Custody Transfer Migas Tertelusur Standar Internasional',
-      duration: '00:13',
-      date: '12 Oktober 2026',
-      category: 'Profil Layanan',
-      thumbnail: '/src/assets/images/lab_calibration_metrology_1797583352572.jpg',
-      videoUrl: '/videos/kalibrasi_lk001.mp4',
-      summary:
-        'Profil Laboratorium Kalibrasi LK-001-IDN LEMIGAS dalam menjaga akurasi instrumen tekanan, suhu, massa, dan meter arus di kilang maupun terminal migas.',
-      highlights: [
-        'Dead Weight Tester (DWT) presisi tinggi',
-        'Kalibrasi on-site di stasiun metering dan tangki timbun',
-        'Ketertelusuran ke Standar Nasional Satuan Ukuran (SNSU)'
-      ]
-    }
-  ];
+    : [
+        {
+          id: 'vid-01',
+          title: 'Mengenal Fasilitas Pengujian Biofuel B40 di Laboratorium BBM LEMIGAS',
+          duration: '00:13',
+          date: '26 Oktober 2026',
+          category: 'Liputan Teknologi',
+          thumbnail: '/src/assets/images/news_biofuel_b40_1797583352912.jpg',
+          videoUrl: '/videos/biofuel_b40.mp4',
+          summary:
+            'Penjelasan proses pengujian angka setana, viskositas suhu rendah, dan ketahanan oksidasi campuran biodiesel B40 untuk sektor transportasi dan kelistrikan nasional.',
+          highlights: [
+            'Uji kinerja ruang bakar mesin diesel dengan CFR Engine',
+            'Pemantauan kandungan air & monogliserida',
+            'Kesesuaian spesifikasi Kepdirjen Migas terbaru'
+          ]
+        },
+        {
+          id: 'vid-02',
+          title: 'Simulasi Penanggulangan Korosi Pipa Migas & Geothermal Bertekanan Tinggi',
+          duration: '00:13',
+          date: '19 Oktober 2026',
+          category: 'Diseminasi Riset',
+          thumbnail: '/src/assets/images/news_corrosion_pipeline_1797583352773.jpg',
+          videoUrl: '/videos/korosi_hpht.mp4',
+          summary:
+            'Demonstrasi alat HPHT Autoclave dan Rotating Cylinder Electrode (RCE) di Laboratorium Korosi LEMIGAS untuk mengevaluasi efisiensi inhibitor korosi CO2 dan H2S.',
+          highlights: [
+            'Pengujian material baja karbon API 5L X65',
+            'Simulasi laju alir fluida multifasa di pipa lepas pantai',
+            'Analisis kerusakan logam dengan SEM-EDX'
+          ]
+        },
+        {
+          id: 'vid-03',
+          title: 'Metrologi & Kalibrasi Custody Transfer Migas Tertelusur Standar Internasional',
+          duration: '00:13',
+          date: '12 Oktober 2026',
+          category: 'Profil Layanan',
+          thumbnail: '/src/assets/images/lab_calibration_metrology_1797583352572.jpg',
+          videoUrl: '/videos/kalibrasi_lk001.mp4',
+          summary:
+            'Profil Laboratorium Kalibrasi LK-001-IDN LEMIGAS dalam menjaga akurasi instrumen tekanan, suhu, massa, dan meter arus di kilang maupun terminal migas.',
+          highlights: [
+            'Dead Weight Tester (DWT) presisi tinggi',
+            'Kalibrasi on-site di stasiun metering dan tangki timbun',
+            'Ketertelusuran ke Standar Nasional Satuan Ukuran (SNSU)'
+          ]
+        }
+      ];
 
-  const leadNews = NEWS_DATA[0];
-  const secondaryNews = NEWS_DATA.slice(1, 4);
+  const leadNews = newsItems[0];
+  const secondaryNews = newsItems.slice(1, 4);
   const pressReleases = [
     {
       id: 'pr-1',
-      date: '28 Oktober 2026',
-      tag: 'Siaran Pers',
-      title: 'LEMIGAS Pastikan Kualitas B40 Siap Diterapkan Penuh untuk Sektor Transportasi dan Pembangkit',
-      article: NEWS_DATA[0]
+      date: newsItems[0].date,
+      tag: isEn ? 'Press Release' : 'Siaran Pers',
+      title: newsItems[0].title,
+      article: newsItems[0]
     },
     {
       id: 'pr-2',
-      date: '25 Oktober 2026',
-      tag: 'Berita BLU',
-      title: 'Perkuat Peran BLU, LEMIGAS Dampingi Pengawasan Kualitas Pengadaan Minyak Mentah Nasional',
-      article: NEWS_DATA[1]
+      date: newsItems[1].date,
+      tag: isEn ? 'BLU News' : 'Berita BLU',
+      title: newsItems[1].title,
+      article: newsItems[1]
     },
     {
       id: 'pr-3',
-      date: '21 Oktober 2026',
-      tag: 'Diseminasi',
-      title: 'Inovasi Penanggulangan Korosi Fasilitas Panas Bumi dan Pipa Migas Lepas Pantai',
-      article: NEWS_DATA[2]
+      date: newsItems[2].date,
+      tag: isEn ? 'Dissemination' : 'Diseminasi',
+      title: newsItems[2].title,
+      article: newsItems[2]
     },
     {
       id: 'pr-4',
-      date: '15 Oktober 2026',
-      tag: 'Pengumuman',
-      title: 'KAN Perpanjang Akreditasi ISO/IEC 17025 LEMIGAS dengan 42 Ruang Lingkup Uji Baru',
-      article: NEWS_DATA[3]
+      date: newsItems[3].date,
+      tag: isEn ? 'Announcement' : 'Pengumuman',
+      title: newsItems[3].title,
+      article: newsItems[3]
     }
   ];
 
-  const flagshipLabs = [
-    LABORATORIES_DATA[0],
-    LABORATORIES_DATA[3],
-    LABORATORIES_DATA[6]
-  ];
+  const flagshipLabs = [labItems[0], labItems[3], labItems[6]];
+
+  const resolvedArticle = readingArticle
+    ? newsItems.find((n) => n.id === readingArticle.id) || readingArticle
+    : null;
+  const resolvedInfographic = activeInfographic
+    ? infographics.find((i) => i.id === activeInfographic.id) || activeInfographic
+    : null;
+  const resolvedVideo = activeVideo
+    ? videos.find((v) => v.id === activeVideo.id) || activeVideo
+    : null;
+  const resolvedPaper = selectedPaper
+    ? pubItems.find((p) => p.id === selectedPaper.id) || selectedPaper
+    : null;
 
   const handleQuickTrack = (e: React.FormEvent) => {
     e.preventDefault();
@@ -337,7 +485,7 @@ export const HomeEsdmView: React.FC<HomeEsdmViewProps> = ({
           <button
             type="button"
             onClick={() => setCurrentSlide((prev) => (prev === 0 ? heroSlides.length - 1 : prev - 1))}
-            aria-label="Slide sebelumnya"
+            aria-label={isEn ? 'Previous slide' : 'Slide sebelumnya'}
             className="absolute left-3 sm:left-6 top-1/2 -translate-y-1/2 z-30 p-2.5 rounded-full bg-black/40 hover:bg-black/70 text-white border border-white/20 transition-colors"
           >
             <ChevronLeft className="w-5 h-5" />
@@ -345,7 +493,7 @@ export const HomeEsdmView: React.FC<HomeEsdmViewProps> = ({
           <button
             type="button"
             onClick={() => setCurrentSlide((prev) => (prev + 1) % heroSlides.length)}
-            aria-label="Slide berikutnya"
+            aria-label={isEn ? 'Next slide' : 'Slide berikutnya'}
             className="absolute right-3 sm:right-6 top-1/2 -translate-y-1/2 z-30 p-2.5 rounded-full bg-black/40 hover:bg-black/70 text-white border border-white/20 transition-colors"
           >
             <ChevronRight className="w-5 h-5" />
@@ -391,7 +539,7 @@ export const HomeEsdmView: React.FC<HomeEsdmViewProps> = ({
                   type="text"
                   value={quickSampleCode}
                   onChange={(e) => setQuickSampleCode(e.target.value)}
-                  placeholder="Lacak No. Sampel (LMG-2026-...)"
+                  placeholder={isEn ? 'Track Sample No. (LMG-2026-...)' : 'Lacak No. Sampel (LMG-2026-...)'}
                   className="w-full pl-9 pr-3 py-2 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500 font-mono"
                 />
               </div>
@@ -399,7 +547,7 @@ export const HomeEsdmView: React.FC<HomeEsdmViewProps> = ({
                 type="submit"
                 className="px-4 py-2 bg-[#FFE100] hover:bg-amber-400 text-neutral-950 font-bold text-xs rounded-lg transition-colors whitespace-nowrap shrink-0"
               >
-                Lacak
+                {isEn ? 'Track' : 'Lacak'}
               </button>
             </form>
           </div>
@@ -415,10 +563,10 @@ export const HomeEsdmView: React.FC<HomeEsdmViewProps> = ({
               </span>
               <div>
                 <h3 className="text-sm font-bold text-slate-900 group-hover:text-amber-800 transition-colors">
-                  PILT Online
+                  {isEn ? 'PILT Tracking' : 'PILT Online'}
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5 leading-snug">
-                  Registrasi & pelacakan status sampel uji
+                  {isEn ? 'Sample registration & status tracking' : 'Registrasi & pelacakan status sampel uji'}
                 </p>
               </div>
             </button>
@@ -433,10 +581,10 @@ export const HomeEsdmView: React.FC<HomeEsdmViewProps> = ({
               </span>
               <div>
                 <h3 className="text-sm font-bold text-slate-900 group-hover:text-amber-800 transition-colors">
-                  Tarif Layanan BLU
+                  {isEn ? 'BLU Service Tariffs' : 'Tarif Layanan BLU'}
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5 leading-snug">
-                  Simulasi biaya sesuai PMK 171/2018
+                  {isEn ? 'Fee simulation under PMK 171/2018' : 'Simulasi biaya sesuai PMK 171/2018'}
                 </p>
               </div>
             </button>
@@ -451,10 +599,10 @@ export const HomeEsdmView: React.FC<HomeEsdmViewProps> = ({
               </span>
               <div>
                 <h3 className="text-sm font-bold text-slate-900 group-hover:text-amber-800 transition-colors">
-                  Validasi SHU
+                  {isEn ? 'CoA Verification' : 'Validasi SHU'}
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5 leading-snug">
-                  Cek Sertifikat Hasil Uji digital BSrE
+                  {isEn ? 'Verify BSrE Digital Test Certificate' : 'Cek Sertifikat Hasil Uji digital BSrE'}
                 </p>
               </div>
             </button>
@@ -469,10 +617,10 @@ export const HomeEsdmView: React.FC<HomeEsdmViewProps> = ({
               </span>
               <div>
                 <h3 className="text-sm font-bold text-slate-900 group-hover:text-amber-800 transition-colors">
-                  36 Laboratorium
+                  {isEn ? '36 Laboratories' : '36 Laboratorium'}
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5 leading-snug">
-                  Terakreditasi KAN LP-001 & LK-001
+                  {isEn ? 'KAN Accredited LP-001 & LK-001' : 'Terakreditasi KAN LP-001 & LK-001'}
                 </p>
               </div>
             </button>
@@ -487,10 +635,10 @@ export const HomeEsdmView: React.FC<HomeEsdmViewProps> = ({
               </span>
               <div>
                 <h3 className="text-sm font-bold text-slate-900 group-hover:text-amber-800 transition-colors">
-                  PPID & ESDM 136
+                  PPID &amp; ESDM 136
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5 leading-snug">
-                  Informasi publik, WBS & SP4N LAPOR!
+                  {isEn ? 'Public information, WBS & SP4N LAPOR!' : 'Informasi publik, WBS & SP4N LAPOR!'}
                 </p>
               </div>
             </button>
@@ -508,7 +656,7 @@ export const HomeEsdmView: React.FC<HomeEsdmViewProps> = ({
                 <div className="flex items-center gap-3">
                   <span className="w-2 h-6 bg-[#FFE100] block rounded-xs" />
                   <h2 className="text-xl sm:text-2xl font-extrabold text-neutral-900 tracking-tight">
-                    Berita Terkini
+                    {isEn ? 'Latest News' : 'Berita Terkini'}
                   </h2>
                 </div>
                 <button
@@ -516,7 +664,7 @@ export const HomeEsdmView: React.FC<HomeEsdmViewProps> = ({
                   onClick={() => onNavigateTab('berita')}
                   className="text-xs sm:text-sm font-semibold text-amber-700 hover:underline flex items-center gap-1 whitespace-nowrap shrink-0"
                 >
-                  <span>Indeks Berita</span>
+                  <span>{isEn ? 'News Archive' : 'Indeks Berita'}</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>
@@ -535,7 +683,7 @@ export const HomeEsdmView: React.FC<HomeEsdmViewProps> = ({
                   />
                 </div>
                 <div className="flex items-center gap-2 text-xs text-slate-500">
-                  <span className="font-semibold text-amber-700">{leadNews.category}</span>
+                  <span className="font-semibold text-amber-700">{getNewsCatLabel(leadNews.category)}</span>
                   <span aria-hidden="true">·</span>
                   <span>{leadNews.date}</span>
                   <span aria-hidden="true">·</span>
@@ -567,7 +715,7 @@ export const HomeEsdmView: React.FC<HomeEsdmViewProps> = ({
                     </div>
                     <div className="flex-1 space-y-1.5">
                       <div className="flex items-center gap-2 text-xs text-slate-500">
-                        <span className="font-semibold text-amber-700">{item.category}</span>
+                        <span className="font-semibold text-amber-700">{getNewsCatLabel(item.category)}</span>
                         <span aria-hidden="true">·</span>
                         <span>{item.date}</span>
                       </div>
@@ -590,7 +738,7 @@ export const HomeEsdmView: React.FC<HomeEsdmViewProps> = ({
                   <div className="flex items-center gap-2.5">
                     <span className="w-2 h-6 bg-[#FFE100] block rounded-xs" />
                     <h2 className="text-lg sm:text-xl font-extrabold text-neutral-900 tracking-tight">
-                      Siaran Pers
+                      {isEn ? 'Press Releases' : 'Siaran Pers'}
                     </h2>
                   </div>
                   <button
@@ -598,7 +746,7 @@ export const HomeEsdmView: React.FC<HomeEsdmViewProps> = ({
                     onClick={() => onNavigateTab('berita')}
                     className="text-xs font-semibold text-amber-700 hover:underline"
                   >
-                    Semua Rilis
+                    {isEn ? 'All Releases' : 'Semua Rilis'}
                   </button>
                 </div>
 
@@ -627,27 +775,33 @@ export const HomeEsdmView: React.FC<HomeEsdmViewProps> = ({
               <div className="bg-neutral-900 text-white rounded-xl p-6 space-y-4">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold text-[#FFE100]">
-                    Maklumat Pelayanan Publik BLU
+                    {isEn ? 'BLU Public Service Charter' : 'Maklumat Pelayanan Publik BLU'}
                   </span>
                   <span className="text-xs font-mono tabular-nums text-slate-300">
                     ISO 9001:2015
                   </span>
                 </div>
                 <p className="text-sm font-semibold leading-relaxed text-slate-100">
-                  Komitmen pelayanan pengujian dan kalibrasi migas yang akurat, transparan, dan bebas gratifikasi.
+                  {isEn
+                    ? 'Committed to accurate, transparent, and gratification-free oil and gas testing and calibration services.'
+                    : 'Komitmen pelayanan pengujian dan kalibrasi migas yang akurat, transparan, dan bebas gratifikasi.'}
                 </p>
                 <div className="grid grid-cols-2 gap-4 pt-3 border-t border-white/15">
                   <div>
                     <span className="text-2xl font-extrabold text-[#FFE100] font-mono tabular-nums block">
-                      {LEMIGAS_INFO.stats.customerSatisfactionIndex}
+                      {infoData.stats.customerSatisfactionIndex}
                     </span>
-                    <span className="text-xs text-slate-300">Indeks Kepuasan (IKM)</span>
+                    <span className="text-xs text-slate-300">
+                      {isEn ? 'Satisfaction Index (IKM)' : 'Indeks Kepuasan (IKM)'}
+                    </span>
                   </div>
                   <div>
                     <span className="text-2xl font-extrabold text-white font-mono tabular-nums block">
-                      {LEMIGAS_INFO.stats.onTimeRate}
+                      {infoData.stats.onTimeRate}
                     </span>
-                    <span className="text-xs text-slate-300">Ketepatan Waktu SHU</span>
+                    <span className="text-xs text-slate-300">
+                      {isEn ? 'CoA On-Time SLA' : 'Ketepatan Waktu SHU'}
+                    </span>
                   </div>
                 </div>
                 <button
@@ -655,7 +809,7 @@ export const HomeEsdmView: React.FC<HomeEsdmViewProps> = ({
                   onClick={() => onNavigateTab('profil')}
                   className="text-xs font-bold text-[#FFE100] hover:underline inline-flex items-center gap-1"
                 >
-                  <span>Baca Profil & Maklumat Lengkap</span>
+                  <span>{isEn ? 'Read Full Profile & Service Charter' : 'Baca Profil & Maklumat Lengkap'}</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>
@@ -672,10 +826,12 @@ export const HomeEsdmView: React.FC<HomeEsdmViewProps> = ({
               <span className="w-2 h-7 bg-[#FFE100] block rounded-xs" />
               <div>
                 <h2 className="text-xl sm:text-2xl font-extrabold text-neutral-900 tracking-tight">
-                  Infografis & Data Layanan LEMIGAS
+                  {isEn ? 'LEMIGAS Infographics & Service Data' : 'Infografis & Data Layanan LEMIGAS'}
                 </h2>
                 <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
-                  Ringkasan visual standar mutu energi, prosedur pengujian PILT, dan capaian kinerja tahunan.
+                  {isEn
+                    ? 'Visual overview of energy quality standards, PILT testing workflow, and annual performance metrics.'
+                    : 'Ringkasan visual standar mutu energi, prosedur pengujian PILT, dan capaian kinerja tahunan.'}
                 </p>
               </div>
             </div>
@@ -684,7 +840,7 @@ export const HomeEsdmView: React.FC<HomeEsdmViewProps> = ({
               onClick={onOpenTarifModal}
               className="text-xs sm:text-sm font-semibold text-amber-700 hover:underline flex items-center gap-1 whitespace-nowrap shrink-0"
             >
-              <span>Simulasi Tarif PMK 171</span>
+              <span>{isEn ? 'PMK 171 Tariff Simulator' : 'Simulasi Tarif PMK 171'}</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
@@ -721,7 +877,7 @@ export const HomeEsdmView: React.FC<HomeEsdmViewProps> = ({
                   </div>
                 </div>
                 <div className="px-5 pb-4 pt-2 border-t border-slate-100 text-xs font-bold text-amber-700 flex items-center justify-between">
-                  <span>Lihat Infografis</span>
+                  <span>{isEn ? 'View Infographic' : 'Lihat Infografis'}</span>
                   <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
                 </div>
               </div>
@@ -732,27 +888,35 @@ export const HomeEsdmView: React.FC<HomeEsdmViewProps> = ({
           <div className="bg-white border border-slate-200 rounded-xl p-6 grid grid-cols-2 lg:grid-cols-4 gap-6 text-center sm:text-left">
             <div>
               <span className="text-2xl sm:text-3xl font-extrabold text-neutral-900 font-mono tabular-nums block">
-                {LEMIGAS_INFO.stats.samplesTestedYearly}
+                {infoData.stats.samplesTestedYearly}
               </span>
-              <span className="text-xs text-slate-600 mt-1 block">Sampel Migas Diuji per Tahun</span>
+              <span className="text-xs text-slate-600 mt-1 block">
+                {isEn ? 'Oil & Gas Samples Tested Yearly' : 'Sampel Migas Diuji per Tahun'}
+              </span>
             </div>
             <div className="sm:border-l sm:border-slate-200 sm:pl-6">
               <span className="text-2xl sm:text-3xl font-extrabold text-amber-700 font-mono tabular-nums block">
-                {LEMIGAS_INFO.stats.accreditedLabs}
+                {infoData.stats.accreditedLabs}
               </span>
-              <span className="text-xs text-slate-600 mt-1 block">Laboratorium Terakreditasi KAN</span>
+              <span className="text-xs text-slate-600 mt-1 block">
+                {isEn ? 'KAN Accredited Laboratories' : 'Laboratorium Terakreditasi KAN'}
+              </span>
             </div>
             <div className="sm:border-l sm:border-slate-200 sm:pl-6">
               <span className="text-2xl sm:text-3xl font-extrabold text-neutral-900 font-mono tabular-nums block">
-                {LEMIGAS_INFO.stats.expertScientists}
+                {infoData.stats.expertScientists}
               </span>
-              <span className="text-xs text-slate-600 mt-1 block">Peneliti & Penguji Tersertifikasi</span>
+              <span className="text-xs text-slate-600 mt-1 block">
+                {isEn ? 'Certified Scientists & Inspectors' : 'Peneliti & Penguji Tersertifikasi'}
+              </span>
             </div>
             <div className="sm:border-l sm:border-slate-200 sm:pl-6">
               <span className="text-2xl sm:text-3xl font-extrabold text-amber-700 font-mono tabular-nums block">
-                {LEMIGAS_INFO.stats.partnerIndustries}
+                {infoData.stats.partnerIndustries}
               </span>
-              <span className="text-xs text-slate-600 mt-1 block">Mitra Industri & KKKS Nasional</span>
+              <span className="text-xs text-slate-600 mt-1 block">
+                {isEn ? 'Industry Partners & PSC Contractors' : 'Mitra Industri & KKKS Nasional'}
+              </span>
             </div>
           </div>
         </div>
@@ -768,10 +932,12 @@ export const HomeEsdmView: React.FC<HomeEsdmViewProps> = ({
                 <span className="w-2 h-7 bg-[#FFE100] block rounded-xs" />
                 <div>
                   <h2 className="text-xl sm:text-2xl font-extrabold text-neutral-900 tracking-tight">
-                    Laboratorium Pengujian & Kalibrasi
+                    {isEn ? 'Testing & Calibration Laboratories' : 'Laboratorium Pengujian & Kalibrasi'}
                   </h2>
                   <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
-                    Fasilitas pengujian hulu, hilir, dan metrologi berstandar SNI ISO/IEC 17025:2017.
+                    {isEn
+                      ? 'Upstream, downstream, and metrology facilities compliant with SNI ISO/IEC 17025:2017.'
+                      : 'Fasilitas pengujian hulu, hilir, dan metrologi berstandar SNI ISO/IEC 17025:2017.'}
                   </p>
                 </div>
               </div>
@@ -780,7 +946,7 @@ export const HomeEsdmView: React.FC<HomeEsdmViewProps> = ({
                 onClick={() => onNavigateTab('laboratorium')}
                 className="text-xs sm:text-sm font-semibold text-amber-700 hover:underline flex items-center gap-1 whitespace-nowrap shrink-0"
               >
-                <span>Lihat Seluruh Laboratorium</span>
+                <span>{isEn ? 'View All Laboratories' : 'Lihat Seluruh Laboratorium'}</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
             </div>
@@ -814,7 +980,7 @@ export const HomeEsdmView: React.FC<HomeEsdmViewProps> = ({
                     </div>
                   </div>
                   <div className="px-5 pb-4 pt-2 border-t border-slate-100 text-xs font-bold text-amber-700 flex items-center justify-between">
-                    <span>Detail Instrumen Lab</span>
+                    <span>{isEn ? 'Lab Instrument Details' : 'Detail Instrumen Lab'}</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </div>
                 </div>
@@ -829,10 +995,14 @@ export const HomeEsdmView: React.FC<HomeEsdmViewProps> = ({
                 <BookOpen className="w-5 h-5 text-amber-700" />
                 <div>
                   <h2 className="text-lg sm:text-xl font-extrabold text-neutral-900">
-                    Publikasi Ilmiah & Jurnal Migas (LPMGB & SCOG)
+                    {isEn
+                      ? 'Scientific Publications & Oil-Gas Journals (LPMGB & SCOG)'
+                      : 'Publikasi Ilmiah & Jurnal Migas (LPMGB & SCOG)'}
                   </h2>
                   <p className="text-xs text-slate-600">
-                    Karya tulis ilmiah peneliti dan perekayasa LEMIGAS terakreditasi SINTA 2.
+                    {isEn
+                      ? 'Peer-reviewed scientific papers by LEMIGAS researchers accredited in SINTA 2.'
+                      : 'Karya tulis ilmiah peneliti dan perekayasa LEMIGAS terakreditasi SINTA 2.'}
                   </p>
                 </div>
               </div>
@@ -841,13 +1011,13 @@ export const HomeEsdmView: React.FC<HomeEsdmViewProps> = ({
                 onClick={() => onNavigateTab('publikasi')}
                 className="text-xs font-bold text-amber-700 hover:underline flex items-center gap-1 whitespace-nowrap shrink-0"
               >
-                <span>Repositori Jurnal</span>
+                <span>{isEn ? 'Journal Repository' : 'Repositori Jurnal'}</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
             </div>
 
             <div className="divide-y divide-slate-200">
-              {PUBLICATIONS_DATA.slice(0, 3).map((pub) => (
+              {pubItems.slice(0, 3).map((pub) => (
                 <div
                   key={pub.id}
                   onClick={() => setSelectedPaper(pub)}
@@ -866,7 +1036,7 @@ export const HomeEsdmView: React.FC<HomeEsdmViewProps> = ({
                     </h3>
                   </div>
                   <span className="text-xs font-bold text-amber-700 whitespace-nowrap shrink-0">
-                    Abstrak →
+                    {isEn ? 'Abstract →' : 'Abstrak →'}
                   </span>
                 </div>
               ))}
@@ -882,7 +1052,7 @@ export const HomeEsdmView: React.FC<HomeEsdmViewProps> = ({
             <div className="flex items-center gap-3">
               <span className="w-2 h-6 bg-[#FFE100] block rounded-xs" />
               <h2 className="text-xl sm:text-2xl font-extrabold text-neutral-900 tracking-tight">
-                Galeri Video & Diseminasi Teknologi
+                {isEn ? 'Video Gallery & Technology Dissemination' : 'Galeri Video & Diseminasi Teknologi'}
               </h2>
             </div>
             <button
@@ -934,13 +1104,13 @@ export const HomeEsdmView: React.FC<HomeEsdmViewProps> = ({
       </section>
 
       {/* MODAL: Article Reader */}
-      {readingArticle && (
+      {resolvedArticle && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
             <div className="relative h-56 w-full bg-slate-900">
               <img
-                src={readingArticle.image}
-                alt={readingArticle.title}
+                src={resolvedArticle.image}
+                alt={resolvedArticle.title}
                 referrerPolicy="no-referrer"
                 className="w-full h-full object-cover"
               />
@@ -954,19 +1124,19 @@ export const HomeEsdmView: React.FC<HomeEsdmViewProps> = ({
               </button>
               <div className="absolute bottom-4 left-6 right-6 text-white">
                 <span className="text-xs font-semibold text-[#FFE100]">
-                  {readingArticle.category} · {readingArticle.date}
+                  {getNewsCatLabel(resolvedArticle.category)} · {resolvedArticle.date}
                 </span>
                 <h3 className="text-lg sm:text-xl font-bold leading-snug mt-1">
-                  {readingArticle.title}
+                  {resolvedArticle.title}
                 </h3>
               </div>
             </div>
             <div className="p-6 space-y-4 text-sm text-slate-700 leading-relaxed">
               <p className="text-xs text-slate-500 border-b border-slate-200 pb-3">
-                {readingArticle.author} · {readingArticle.readTime}
+                {resolvedArticle.author} · {resolvedArticle.readTime}
               </p>
-              <p className="font-semibold text-slate-900">{readingArticle.summary}</p>
-              <p>{readingArticle.content}</p>
+              <p className="font-semibold text-slate-900">{resolvedArticle.summary}</p>
+              <p>{resolvedArticle.content}</p>
             </div>
             <div className="px-6 py-4 bg-slate-50 border-t border-slate-200 flex justify-end">
               <button
@@ -974,7 +1144,7 @@ export const HomeEsdmView: React.FC<HomeEsdmViewProps> = ({
                 onClick={() => setReadingArticle(null)}
                 className="px-4 py-2 rounded-lg text-xs font-bold bg-neutral-900 text-[#FFE100]"
               >
-                Tutup
+                {isEn ? 'Close' : 'Tutup'}
               </button>
             </div>
           </div>
@@ -982,17 +1152,17 @@ export const HomeEsdmView: React.FC<HomeEsdmViewProps> = ({
       )}
 
       {/* MODAL: Infographic Detail */}
-      {activeInfographic && (
+      {resolvedInfographic && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden">
-            <div className={`${activeInfographic.accentBg} text-white p-6 flex items-start justify-between`}>
+            <div className={`${resolvedInfographic.accentBg} text-white p-6 flex items-start justify-between`}>
               <div>
-                <span className="text-xs font-semibold text-[#FFE100]">{activeInfographic.kicker}</span>
-                <h3 className="text-xl font-extrabold mt-1">{activeInfographic.title}</h3>
+                <span className="text-xs font-semibold text-[#FFE100]">{resolvedInfographic.kicker}</span>
+                <h3 className="text-xl font-extrabold mt-1">{resolvedInfographic.title}</h3>
                 <div className="text-3xl font-extrabold font-mono mt-3">
-                  {activeInfographic.metric}{' '}
+                  {resolvedInfographic.metric}{' '}
                   <span className="text-xs font-sans font-normal text-slate-200">
-                    {activeInfographic.metricLabel}
+                    {resolvedInfographic.metricLabel}
                   </span>
                 </div>
               </div>
@@ -1005,9 +1175,11 @@ export const HomeEsdmView: React.FC<HomeEsdmViewProps> = ({
               </button>
             </div>
             <div className="p-6 space-y-3 text-xs sm:text-sm text-slate-700">
-              <h4 className="font-bold text-slate-900">Poin Informasi Utama:</h4>
+              <h4 className="font-bold text-slate-900">
+                {isEn ? 'Key Information Highlights:' : 'Poin Informasi Utama:'}
+              </h4>
               <ul className="space-y-2">
-                {activeInfographic.highlights.map((hl, i) => (
+                {resolvedInfographic.highlights.map((hl, i) => (
                   <li key={i} className="p-2.5 bg-slate-50 rounded-lg border border-slate-200">
                     {hl}
                   </li>
@@ -1020,18 +1192,18 @@ export const HomeEsdmView: React.FC<HomeEsdmViewProps> = ({
                 onClick={() => setActiveInfographic(null)}
                 className="px-4 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-200"
               >
-                Tutup
+                {isEn ? 'Close' : 'Tutup'}
               </button>
               <button
                 type="button"
                 onClick={() => {
-                  const fn = activeInfographic.action;
+                  const fn = resolvedInfographic.action;
                   setActiveInfographic(null);
                   fn();
                 }}
                 className="px-4 py-2 rounded-lg text-xs font-bold bg-[#FFE100] hover:bg-amber-400 text-neutral-950"
               >
-                {activeInfographic.actionLabel}
+                {resolvedInfographic.actionLabel}
               </button>
             </div>
           </div>
@@ -1039,19 +1211,19 @@ export const HomeEsdmView: React.FC<HomeEsdmViewProps> = ({
       )}
 
       {/* MODAL: Playable Video Player */}
-      {activeVideo && (
+      {resolvedVideo && (
         <div className="fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl shadow-2xl max-w-3xl w-full overflow-hidden">
             <div className="bg-neutral-900 text-white px-6 py-4 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <span className="text-xs font-bold text-[#FFE100]">{activeVideo.category}</span>
+                <span className="text-xs font-bold text-[#FFE100]">{resolvedVideo.category}</span>
                 <span className="text-slate-400 text-xs">·</span>
-                <span className="text-xs text-slate-200">{activeVideo.date}</span>
+                <span className="text-xs text-slate-200">{resolvedVideo.date}</span>
               </div>
               <button
                 type="button"
                 onClick={() => setActiveVideo(null)}
-                aria-label="Tutup pemutar video"
+                aria-label={isEn ? 'Close video player' : 'Tutup pemutar video'}
                 className="text-slate-300 hover:text-white p-1 rounded-lg hover:bg-white/10"
               >
                 <X className="w-5 h-5" />
@@ -1059,25 +1231,29 @@ export const HomeEsdmView: React.FC<HomeEsdmViewProps> = ({
             </div>
             <div className="relative aspect-video bg-black">
               <video
-                key={activeVideo.id}
-                src={activeVideo.videoUrl}
-                poster={activeVideo.thumbnail}
+                key={resolvedVideo.id}
+                src={resolvedVideo.videoUrl}
+                poster={resolvedVideo.thumbnail}
                 controls
                 autoPlay
                 playsInline
                 className="w-full h-full object-contain"
               >
-                Browser Anda tidak mendukung pemutar video HTML5.
+                {isEn
+                  ? 'Your browser does not support HTML5 video playback.'
+                  : 'Browser Anda tidak mendukung pemutar video HTML5.'}
               </video>
             </div>
             <div className="p-6 space-y-3 text-xs sm:text-sm text-slate-700">
               <h3 className="text-base sm:text-lg font-bold text-neutral-900">
-                {activeVideo.title}
+                {resolvedVideo.title}
               </h3>
-              <p>{activeVideo.summary}</p>
+              <p>{resolvedVideo.summary}</p>
               <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-1.5">
-                <strong className="text-slate-900 block text-xs">Pokok Bahasan:</strong>
-                {activeVideo.highlights.map((h, i) => (
+                <strong className="text-slate-900 block text-xs">
+                  {isEn ? 'Key Topics:' : 'Pokok Bahasan:'}
+                </strong>
+                {resolvedVideo.highlights.map((h, i) => (
                   <p key={i} className="text-xs text-slate-600">
                     • {h}
                   </p>
@@ -1086,19 +1262,19 @@ export const HomeEsdmView: React.FC<HomeEsdmViewProps> = ({
             </div>
             <div className="px-6 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between">
               <a
-                href={activeVideo.videoUrl}
+                href={resolvedVideo.videoUrl}
                 download
                 className="text-xs font-bold text-amber-700 hover:underline inline-flex items-center gap-1.5"
               >
                 <Download className="w-3.5 h-3.5" />
-                <span>Unduh Video (MP4)</span>
+                <span>{isEn ? 'Download Video (MP4)' : 'Unduh Video (MP4)'}</span>
               </a>
               <button
                 type="button"
                 onClick={() => setActiveVideo(null)}
                 className="px-4 py-2 rounded-lg text-xs font-bold bg-neutral-900 text-[#FFE100]"
               >
-                Tutup
+                {isEn ? 'Close' : 'Tutup'}
               </button>
             </div>
           </div>
@@ -1106,12 +1282,12 @@ export const HomeEsdmView: React.FC<HomeEsdmViewProps> = ({
       )}
 
       {/* MODAL: Paper Abstract */}
-      {selectedPaper && (
+      {resolvedPaper && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full p-6 space-y-4">
             <div className="flex items-center justify-between border-b border-slate-200 pb-3">
               <span className="text-xs font-bold text-amber-700">
-                {selectedPaper.journal} · {selectedPaper.volume}
+                {resolvedPaper.journal} · {resolvedPaper.volume}
               </span>
               <button
                 type="button"
@@ -1121,12 +1297,12 @@ export const HomeEsdmView: React.FC<HomeEsdmViewProps> = ({
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <h3 className="text-lg font-bold text-neutral-900">{selectedPaper.title}</h3>
+            <h3 className="text-lg font-bold text-neutral-900">{resolvedPaper.title}</h3>
             <p className="text-xs text-slate-500">
-              Penulis: {selectedPaper.authors.join(', ')} · DOI: {selectedPaper.doi}
+              {isEn ? 'Authors:' : 'Penulis:'} {resolvedPaper.authors.join(', ')} · DOI: {resolvedPaper.doi}
             </p>
             <p className="text-sm text-slate-700 leading-relaxed bg-slate-50 p-4 rounded-xl border border-slate-200">
-              {selectedPaper.abstract}
+              {resolvedPaper.abstract}
             </p>
             <div className="flex flex-wrap justify-end gap-2 pt-2">
               <button
@@ -1134,7 +1310,7 @@ export const HomeEsdmView: React.FC<HomeEsdmViewProps> = ({
                 onClick={() => setSelectedPaper(null)}
                 className="px-4 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer"
               >
-                Tutup
+                {isEn ? 'Close' : 'Tutup'}
               </button>
               <button
                 type="button"
@@ -1144,15 +1320,15 @@ export const HomeEsdmView: React.FC<HomeEsdmViewProps> = ({
                 }}
                 className="px-4 py-2 rounded-lg text-xs font-semibold bg-neutral-900 hover:bg-neutral-800 text-white cursor-pointer"
               >
-                Buka Repositori Jurnal
+                {isEn ? 'Open Journal Repository' : 'Buka Repositori Jurnal'}
               </button>
               <button
                 type="button"
-                onClick={() => downloadPublicationPdf(selectedPaper)}
+                onClick={() => downloadPublicationPdf(resolvedPaper, lang)}
                 className="px-4 py-2 rounded-lg text-xs font-bold bg-[#FFE100] hover:bg-amber-400 text-neutral-950 inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <Download className="w-3.5 h-3.5" />
-                <span>Unduh PDF</span>
+                <span>{isEn ? 'Download PDF' : 'Unduh PDF'}</span>
               </button>
             </div>
           </div>

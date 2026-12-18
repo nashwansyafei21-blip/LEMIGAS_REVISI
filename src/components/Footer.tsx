@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { LEMIGAS_INFO } from '../data/lemigasData';
 import { NavigationTab } from '../types';
+import { useLanguage } from '../context/LanguageContext';
 
 interface FooterProps {
   onNavigateTab: (tab: NavigationTab) => void;
@@ -24,6 +25,14 @@ export const Footer: React.FC<FooterProps> = ({
   onOpenSampleTracker,
   onOpenTarifModal
 }) => {
+  const { lang } = useLanguage();
+  const isEn = lang === 'EN';
+
+  const goTab = (tab: NavigationTab) => {
+    onNavigateTab(tab);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   return (
     <footer className="bg-[#141414] text-neutral-300 text-xs border-t-4 border-[#FFE100]">
       {/* Upper Footer: Main columns */}
@@ -53,19 +62,21 @@ export const Footer: React.FC<FooterProps> = ({
               </svg>
               <div>
                 <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
-                  KEMENTERIAN ESDM · DITJEN MIGAS
+                  {isEn ? 'MINISTRY OF ESDM · OIL & GAS' : 'KEMENTERIAN ESDM · DITJEN MIGAS'}
                 </span>
                 <h4 className="text-base font-extrabold text-white tracking-tight leading-none mt-0.5">
                   LEMIGAS
                 </h4>
                 <p className="text-[11px] text-slate-300 mt-0.5">
-                  Balai Besar Pengujian Minyak dan Gas Bumi
+                  {isEn ? 'Oil and Gas Testing Center' : 'Balai Besar Pengujian Minyak dan Gas Bumi'}
                 </p>
               </div>
             </div>
 
             <p className="text-xs text-slate-400 leading-relaxed max-w-sm">
-              Instansi pemerintah berstatus Badan Layanan Umum (BLU) yang bergerak di bidang pengujian mutu, kalibrasi instrumen, sertifikasi produk, dan penelitian teknologi sektor minyak dan gas bumi sejak 11 Juni 1965.
+              {isEn
+                ? 'A government Public Service Agency (BLU) dedicated to quality testing, instrument calibration, product certification, and oil and gas technology research since June 11, 1965.'
+                : 'Instansi pemerintah berstatus Badan Layanan Umum (BLU) yang bergerak di bidang pengujian mutu, kalibrasi instrumen, sertifikasi produk, dan penelitian teknologi sektor minyak dan gas bumi sejak 11 Juni 1965.'}
             </p>
 
             {/* Accreditation metadata */}
@@ -77,47 +88,47 @@ export const Footer: React.FC<FooterProps> = ({
           {/* Column 2: Layanan & Fitur Utama */}
           <div className="space-y-3">
             <h5 className="font-bold text-white text-xs uppercase tracking-wider border-b border-slate-800 pb-2">
-              Layanan Utama
+              {isEn ? 'Core Services' : 'Layanan Utama'}
             </h5>
             <ul className="space-y-2 text-xs">
               <li>
                 <button
-                  onClick={() => onNavigateTab('layanan')}
+                  onClick={() => goTab('layanan')}
                   className="hover:text-amber-300 transition-colors text-left"
                 >
-                  Pengujian BBM & Biofuel (B35/B40)
+                  {isEn ? 'Fuel & Biofuel Testing (B35/B40)' : 'Pengujian BBM & Biofuel (B35/B40)'}
                 </button>
               </li>
               <li>
                 <button
-                  onClick={() => onNavigateTab('layanan')}
+                  onClick={() => goTab('layanan')}
                   className="hover:text-amber-300 transition-colors text-left"
                 >
-                  Uji Mutu Pelumas & NPT
+                  {isEn ? 'Lubricant Quality & NPT' : 'Uji Mutu Pelumas & NPT'}
                 </button>
               </li>
               <li>
                 <button
-                  onClick={() => onNavigateTab('layanan')}
+                  onClick={() => goTab('layanan')}
                   className="hover:text-amber-300 transition-colors text-left"
                 >
-                  Analisis Gas Bumi & LPG
+                  {isEn ? 'Natural Gas & LPG Analysis' : 'Analisis Gas Bumi & LPG'}
                 </button>
               </li>
               <li>
                 <button
-                  onClick={() => onNavigateTab('layanan')}
+                  onClick={() => goTab('layanan')}
                   className="hover:text-amber-300 transition-colors text-left"
                 >
-                  Analisis Batuan & Fluida PVT
+                  {isEn ? 'Core Rock & PVT Fluid Analysis' : 'Analisis Batuan & Fluida PVT'}
                 </button>
               </li>
               <li>
                 <button
-                  onClick={() => onNavigateTab('layanan')}
+                  onClick={() => goTab('layanan')}
                   className="hover:text-amber-300 transition-colors text-left"
                 >
-                  Mitigasi Korosi & Pipa
+                  {isEn ? 'Corrosion & Pipeline Integrity' : 'Mitigasi Korosi & Pipa'}
                 </button>
               </li>
               <li>
@@ -125,7 +136,7 @@ export const Footer: React.FC<FooterProps> = ({
                   onClick={onOpenTarifModal}
                   className="text-amber-400 hover:text-amber-300 font-semibold text-left flex items-center space-x-1"
                 >
-                  <span>Simulasi Tarif PMK 171</span>
+                  <span>{isEn ? 'PMK 171 Tariff Simulation' : 'Simulasi Tarif PMK 171'}</span>
                   <span>↗</span>
                 </button>
               </li>
@@ -135,37 +146,37 @@ export const Footer: React.FC<FooterProps> = ({
           {/* Column 3: Navigasi Portal */}
           <div className="space-y-3">
             <h5 className="font-bold text-white text-xs uppercase tracking-wider border-b border-slate-800 pb-2">
-              Menu Portal
+              {isEn ? 'Portal Menu' : 'Menu Portal'}
             </h5>
             <ul className="space-y-2 text-xs">
               <li>
-                <button onClick={() => onNavigateTab('profil')} className="hover:text-amber-300 transition-colors">
-                  Profil Lembaga & Sejarah
+                <button onClick={() => goTab('profil')} className="hover:text-amber-300 transition-colors">
+                  {isEn ? 'Profile & Heritage' : 'Profil Lembaga & Sejarah'}
                 </button>
               </li>
               <li>
-                <button onClick={() => onNavigateTab('laboratorium')} className="hover:text-amber-300 transition-colors">
-                  Daftar Laboratorium Uji
+                <button onClick={() => goTab('laboratorium')} className="hover:text-amber-300 transition-colors">
+                  {isEn ? 'Testing Laboratories' : 'Daftar Laboratorium Uji'}
                 </button>
               </li>
               <li>
                 <button onClick={onOpenSampleTracker} className="hover:text-amber-300 transition-colors font-semibold text-white">
-                  Lacak Sampel PILT Online
+                  {isEn ? 'Track PILT Samples Online' : 'Lacak Sampel PILT Online'}
                 </button>
               </li>
               <li>
-                <button onClick={() => onNavigateTab('publikasi')} className="hover:text-amber-300 transition-colors">
-                  Jurnal LPMGB & SCOG
+                <button onClick={() => goTab('publikasi')} className="hover:text-amber-300 transition-colors">
+                  {isEn ? 'LPMGB & SCOG Journals' : 'Jurnal LPMGB & SCOG'}
                 </button>
               </li>
               <li>
-                <button onClick={() => onNavigateTab('berita')} className="hover:text-amber-300 transition-colors">
-                  Berita & Siaran Pers
+                <button onClick={() => goTab('berita')} className="hover:text-amber-300 transition-colors">
+                  {isEn ? 'News & Press Releases' : 'Berita & Siaran Pers'}
                 </button>
               </li>
               <li>
-                <button onClick={() => onNavigateTab('ppid')} className="hover:text-amber-300 transition-colors">
-                  PPID & Maklumat Pelayanan
+                <button onClick={() => goTab('ppid')} className="hover:text-amber-300 transition-colors">
+                  {isEn ? 'PPID & Service Charter' : 'PPID & Maklumat Pelayanan'}
                 </button>
               </li>
             </ul>
@@ -174,12 +185,15 @@ export const Footer: React.FC<FooterProps> = ({
           {/* Column 4: Kontak PILT & Jam Operasional */}
           <div className="space-y-3">
             <h5 className="font-bold text-white text-xs uppercase tracking-wider border-b border-slate-800 pb-2">
-              PILT & Kontak
+              {isEn ? 'PILT & Contact' : 'PILT & Kontak'}
             </h5>
             <div className="space-y-2.5 text-xs text-slate-400">
               <div className="flex items-start space-x-2">
                 <MapPin className="w-4 h-4 text-amber-400 flex-shrink-0 mt-0.5" />
-                <span>Jl. Ciledug Raya Kav. 109, Cipulir, Kebayoran Lama, Jakarta Selatan 12230</span>
+                <span>
+                  Jl. Ciledug Raya Kav. 109, Cipulir, Kebayoran Lama,{' '}
+                  {isEn ? 'South Jakarta 12230' : 'Jakarta Selatan 12230'}
+                </span>
               </div>
               <div className="flex items-center space-x-2">
                 <Phone className="w-4 h-4 text-[#FFE100] flex-shrink-0" />
@@ -196,7 +210,10 @@ export const Footer: React.FC<FooterProps> = ({
               </a>
               <div className="flex items-center space-x-2">
                 <PhoneCall className="w-4 h-4 text-amber-400 flex-shrink-0" />
-                <span>Call Center ESDM: <strong className="text-white">136</strong></span>
+                <span>
+                  {isEn ? 'ESDM Call Center:' : 'Call Center ESDM:'}{' '}
+                  <strong className="text-white">136</strong>
+                </span>
               </div>
               <div className="flex items-center space-x-2">
                 <Mail className="w-4 h-4 text-[#FFE100] flex-shrink-0" />
@@ -209,15 +226,15 @@ export const Footer: React.FC<FooterProps> = ({
         {/* Tautan Lembaga Terkait ESDM */}
         <div className="mt-10 pt-6 border-t border-slate-800 flex flex-wrap items-center justify-between gap-4 text-xs">
           <span className="text-slate-400 font-semibold uppercase text-[11px]">
-            Portal Terkait:
+            {isEn ? 'Related Portals:' : 'Portal Terkait:'}
           </span>
           <div className="flex flex-wrap items-center gap-4 text-slate-400 text-xs">
             <a href="https://www.esdm.go.id" target="_blank" rel="noreferrer" className="hover:text-amber-300 flex items-center space-x-1">
-              <span>Kementerian ESDM</span>
+              <span>{isEn ? 'Ministry of ESDM' : 'Kementerian ESDM'}</span>
               <ExternalLink className="w-3 h-3" />
             </a>
             <a href="https://migas.esdm.go.id" target="_blank" rel="noreferrer" className="hover:text-amber-300 flex items-center space-x-1">
-              <span>Ditjen Migas</span>
+              <span>{isEn ? 'DG Oil & Gas' : 'Ditjen Migas'}</span>
               <ExternalLink className="w-3 h-3" />
             </a>
             <a href="https://www.bphmigas.go.id" target="_blank" rel="noreferrer" className="hover:text-amber-300 flex items-center space-x-1">
@@ -240,12 +257,14 @@ export const Footer: React.FC<FooterProps> = ({
       <div className="bg-[#0B0B0B] py-4 px-4 sm:px-8 border-t border-neutral-800 text-neutral-400 text-[11px]">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left">
           <p>
-            &copy; 2026 Balai Besar Pengujian Minyak dan Gas Bumi (LEMIGAS) &bull; Direktorat Jenderal Minyak dan Gas Bumi, Kementerian ESDM RI. Hak Cipta Dilindungi Undang-Undang.
+            {isEn
+              ? '© 2026 Oil and Gas Testing Center (LEMIGAS) · Directorate General of Oil and Gas, Ministry of ESDM RI. All Rights Reserved.'
+              : '© 2026 Balai Besar Pengujian Minyak dan Gas Bumi (LEMIGAS) · Direktorat Jenderal Minyak dan Gas Bumi, Kementerian ESDM RI. Hak Cipta Dilindungi Undang-Undang.'}
           </p>
           <div className="flex items-center space-x-3 text-slate-400">
-            <span>Standar Pelayanan Publik</span>
+            <span>{isEn ? 'Public Service Standards' : 'Standar Pelayanan Publik'}</span>
             <span>&bull;</span>
-            <span>Kebijakan Privasi</span>
+            <span>{isEn ? 'Privacy Policy' : 'Kebijakan Privasi'}</span>
             <span>&bull;</span>
             <span>Sitemap</span>
           </div>

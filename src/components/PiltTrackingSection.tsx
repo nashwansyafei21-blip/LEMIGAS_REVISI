@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { 
   AlertCircle, 
   ArrowRight, 
@@ -17,6 +17,8 @@ import {
   UserCheck 
 } from 'lucide-react';
 import { MOCK_SAMPLES } from '../data/lemigasData';
+import { MOCK_SAMPLES_EN } from '../data/lemigasDataEn';
+import { useLanguage } from '../context/LanguageContext';
 import { SampleTracking } from '../types';
 
 interface PiltTrackingSectionProps {
@@ -28,20 +30,41 @@ export const PiltTrackingSection: React.FC<PiltTrackingSectionProps> = ({
   initialCode = 'LMG-2026-BBM-0492',
   onOpenShuModal
 }) => {
-  const [samplesList, setSamplesList] = useState<SampleTracking[]>(MOCK_SAMPLES);
+  const { lang } = useLanguage();
+  const isEn = lang === 'EN';
+
+  const [customSamples, setCustomSamples] = useState<SampleTracking[]>([]);
   const [searchQuery, setSearchQuery] = useState(initialCode);
-  const [selectedSample, setSelectedSample] = useState<SampleTracking>(() => {
-    return MOCK_SAMPLES.find(s => s.sampleCode === initialCode) || MOCK_SAMPLES[0];
-  });
+  const [selectedSampleCode, setSelectedSampleCode] = useState<string>(initialCode);
   const [showRequestForm, setShowRequestForm] = useState(false);
+
+  const samplesList = [...customSamples, ...(isEn ? MOCK_SAMPLES_EN : MOCK_SAMPLES)];
+  const selectedSample =
+    samplesList.find((s) => s.sampleCode === selectedSampleCode) || samplesList[0];
 
   // New Sample Form State
   const [newCompany, setNewCompany] = useState('');
   const [newSampleName, setNewSampleName] = useState('');
-  const [newCommodity, setNewCommodity] = useState('Bahan Bakar Minyak (BBM)');
+  const [newCommodity, setNewCommodity] = useState(isEn ? 'Fuel Oil (BBM)' : 'Bahan Bakar Minyak (BBM)');
   const [newEmail, setNewEmail] = useState('');
   const [newPhone, setNewPhone] = useState('');
   const [formSuccess, setFormSuccess] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (initialCode) {
+      setSearchQuery(initialCode);
+      setSelectedSampleCode(initialCode);
+    }
+  }, [initialCode]);
+
+  const getSampleStatusLabel = (status: SampleTracking['status']) => {
+    if (!isEn) return status;
+    if (status === 'Selesai') return 'Completed';
+    if (status === 'Pengujian') return 'Lab Testing';
+    if (status === 'Kaji Ulang') return 'Under Review';
+    if (status === 'Validasi SHU') return 'Validation';
+    return 'Receiving';
+  };
 
   const handleSearch = (codeToSearch: string) => {
     const found = samplesList.find(s => 
@@ -50,29 +73,37 @@ export const PiltTrackingSection: React.FC<PiltTrackingSectionProps> = ({
     );
 
     if (found) {
-      setSelectedSample(found);
+      setSelectedSampleCode(found.sampleCode);
       setSearchQuery(found.sampleCode);
     } else {
-      // If not found in mock list, generate a realistic active sample based on query!
       const generatedSample: SampleTracking = {
         sampleCode: codeToSearch.toUpperCase().startsWith('LMG-') ? codeToSearch.toUpperCase() : `LMG-2026-GEN-${Math.floor(1000 + Math.random() * 9000)}`,
         customerName: 'PT Energi Mitra Mandiri Tbk',
-        sampleType: 'Sampel Uji Rutin Mutu Migas',
-        submissionDate: '29 Oktober 2026',
-        estimatedCompletionDate: '04 November 2026',
+        sampleType: isEn ? 'Routine Oil & Gas Quality Test Sample' : 'Sampel Uji Rutin Mutu Migas',
+        submissionDate: isEn ? 'October 29, 2026' : '29 Oktober 2026',
+        estimatedCompletionDate: isEn ? 'November 04, 2026' : '04 November 2026',
         currentStep: 3,
         status: 'Pengujian',
         progressPercent: 60,
-        notes: 'Sampel telah diterima petugas PILT dan sedang dalam pengujian parameter laboratorium berstandar ASTM.',
-        parameters: [
-          { name: 'Massa Jenis / Densitas 15°C', method: 'ASTM D4052', result: '842.1 kg/m³', spec: '815 - 860 kg/m³', status: 'Completed' },
-          { name: 'Viskositas Kinematik 40°C', method: 'ASTM D445', result: '3.12 cSt', spec: '2.0 - 4.5 cSt', status: 'Completed' },
-          { name: 'Titik Nyala Flash Point', method: 'ASTM D93', result: 'Sedang Berlangsung', spec: 'Min. 52.0°C', status: 'In Progress' },
-          { name: 'Kandungan Sulfur', method: 'ASTM D4294', result: 'Antrean Instrument', spec: 'Maks. 50 ppm', status: 'Pending' }
-        ]
+        notes: isEn
+          ? 'Sample received by PILT officer and currently undergoing ASTM standard laboratory testing.'
+          : 'Sampel telah diterima petugas PILT dan sedang dalam pengujian parameter laboratorium berstandar ASTM.',
+        parameters: isEn
+          ? [
+              { name: 'Density at 15°C', method: 'ASTM D4052', result: '842.1 kg/m³', spec: '815 - 860 kg/m³', status: 'Completed' },
+              { name: 'Kinematic Viscosity at 40°C', method: 'ASTM D445', result: '3.12 cSt', spec: '2.0 - 4.5 cSt', status: 'Completed' },
+              { name: 'Flash Point PMCC', method: 'ASTM D93', result: 'Testing in Progress', spec: 'Min. 52.0°C', status: 'In Progress' },
+              { name: 'Sulfur Content', method: 'ASTM D4294', result: 'Instrument Queue', spec: 'Max. 50 ppm', status: 'Pending' }
+            ]
+          : [
+              { name: 'Massa Jenis / Densitas 15°C', method: 'ASTM D4052', result: '842.1 kg/m³', spec: '815 - 860 kg/m³', status: 'Completed' },
+              { name: 'Viskositas Kinematik 40°C', method: 'ASTM D445', result: '3.12 cSt', spec: '2.0 - 4.5 cSt', status: 'Completed' },
+              { name: 'Titik Nyala Flash Point', method: 'ASTM D93', result: 'Sedang Berlangsung', spec: 'Min. 52.0°C', status: 'In Progress' },
+              { name: 'Kandungan Sulfur', method: 'ASTM D4294', result: 'Antrean Instrument', spec: 'Maks. 50 ppm', status: 'Pending' }
+            ]
       };
-      setSamplesList(prev => [generatedSample, ...prev]);
-      setSelectedSample(generatedSample);
+      setCustomSamples(prev => [generatedSample, ...prev]);
+      setSelectedSampleCode(generatedSample.sampleCode);
       setSearchQuery(generatedSample.sampleCode);
     }
   };
@@ -86,38 +117,52 @@ export const PiltTrackingSection: React.FC<PiltTrackingSectionProps> = ({
       sampleCode: code,
       customerName: newCompany,
       sampleType: `${newCommodity} - ${newSampleName}`,
-      submissionDate: new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }),
-      estimatedCompletionDate: '06 November 2026',
+      submissionDate: new Date().toLocaleDateString(isEn ? 'en-US' : 'id-ID', { day: 'numeric', month: 'long', year: 'numeric' }),
+      estimatedCompletionDate: isEn ? 'November 06, 2026' : '06 November 2026',
       currentStep: 2,
       status: 'Kaji Ulang',
       progressPercent: 30,
-      notes: 'Permohonan berhasil didaftarkan secara online di sistem PILT. Menunggu verifikasi fisik sampel di loket penerimaan.',
-      parameters: [
-        { name: 'Verifikasi Fisik & Segel Sampel', method: 'Prosedur PILT', result: 'Terverifikasi Lengkap', spec: 'Sesuai SNI/ASTM', status: 'Completed' },
-        { name: 'Penjadwalan Alat Uji Laboratorium', method: 'Manajemen Lab', result: 'Dalam Antrean', spec: 'Kaji Ulang Teknis', status: 'In Progress' }
-      ]
+      notes: isEn
+        ? 'Application successfully registered online in the PILT system. Awaiting physical sample verification at the receiving desk.'
+        : 'Permohonan berhasil didaftarkan secara online di sistem PILT. Menunggu verifikasi fisik sampel di loket penerimaan.',
+      parameters: isEn
+        ? [
+            { name: 'Physical & Seal Verification', method: 'PILT SOP', result: 'Fully Verified', spec: 'Compliant SNI/ASTM', status: 'Completed' },
+            { name: 'Laboratory Instrument Scheduling', method: 'Lab Management', result: 'In Queue', spec: 'Technical Review', status: 'In Progress' }
+          ]
+        : [
+            { name: 'Verifikasi Fisik & Segel Sampel', method: 'Prosedur PILT', result: 'Terverifikasi Lengkap', spec: 'Sesuai SNI/ASTM', status: 'Completed' },
+            { name: 'Penjadwalan Alat Uji Laboratorium', method: 'Manajemen Lab', result: 'Dalam Antrean', spec: 'Kaji Ulang Teknis', status: 'In Progress' }
+          ]
     };
 
-    setSamplesList(prev => [newEntry, ...prev]);
-    setSelectedSample(newEntry);
+    setCustomSamples(prev => [newEntry, ...prev]);
+    setSelectedSampleCode(newEntry.sampleCode);
     setSearchQuery(code);
     setFormSuccess(code);
     setTimeout(() => {
       setShowRequestForm(false);
       setFormSuccess(null);
-      // Reset form
       setNewCompany('');
       setNewSampleName('');
     }, 2000);
   };
 
-  const steps = [
-    { step: 1, title: 'Penerimaan Sampel', desc: 'Loket PILT & Verifikasi Segel' },
-    { step: 2, title: 'Kaji Ulang Teknis', desc: 'Validasi Metode & SPK Lab' },
-    { step: 3, title: 'Pengujian Laboratorium', desc: 'Analisis Instrumen Terakreditasi' },
-    { step: 4, title: 'Validasi & Penandatanganan', desc: 'Kaji Hasil & E-Sign BSrE' },
-    { step: 5, title: 'Penerbitan SHU', desc: 'Selesai & Siap Diunduh' }
-  ];
+  const steps = isEn
+    ? [
+        { step: 1, title: 'Sample Receipt', desc: 'PILT Counter & Seal Verification' },
+        { step: 2, title: 'Technical Review', desc: 'Method Validation & Work Order' },
+        { step: 3, title: 'Laboratory Testing', desc: 'Accredited Instrument Analysis' },
+        { step: 4, title: 'Validation & E-Sign', desc: 'Result QA & BSrE Digital Sign' },
+        { step: 5, title: 'CoA Issuance', desc: 'Completed & Ready to Download' }
+      ]
+    : [
+        { step: 1, title: 'Penerimaan Sampel', desc: 'Loket PILT & Verifikasi Segel' },
+        { step: 2, title: 'Kaji Ulang Teknis', desc: 'Validasi Metode & SPK Lab' },
+        { step: 3, title: 'Pengujian Laboratorium', desc: 'Analisis Instrumen Terakreditasi' },
+        { step: 4, title: 'Validasi & Penandatanganan', desc: 'Kaji Hasil & E-Sign BSrE' },
+        { step: 5, title: 'Penerbitan SHU', desc: 'Selesai & Siap Diunduh' }
+      ];
 
   return (
     <section id="pilt-section" className="py-16 bg-gradient-to-b from-slate-50 to-slate-100">
@@ -127,13 +172,19 @@ export const PiltTrackingSection: React.FC<PiltTrackingSectionProps> = ({
           <div>
             <div className="inline-flex items-center space-x-2 text-xs font-bold uppercase tracking-wider text-amber-900 bg-amber-100/80 px-3 py-1 rounded-full mb-2">
               <ShieldCheck className="w-3.5 h-3.5 text-amber-800" />
-              <span>Pusat Informasi Layanan Terpadu (PILT) LEMIGAS</span>
+              <span>
+                {isEn
+                  ? 'Integrated Service Information Center (PILT) LEMIGAS'
+                  : 'Pusat Informasi Layanan Terpadu (PILT) LEMIGAS'}
+              </span>
             </div>
             <h2 className="text-2xl sm:text-3xl font-extrabold text-neutral-900 tracking-tight">
-              Sistem Pelacakan Sampel Pengujian Online
+              {isEn ? 'Online Sample Testing Tracking System' : 'Sistem Pelacakan Sampel Pengujian Online'}
             </h2>
             <p className="text-slate-600 text-sm max-w-2xl mt-1">
-              Pantau status pengujian sampel laboratorium Anda secara real-time dari registrasi, analisis instrumen, hingga penerbitan Sertifikat Hasil Uji (SHU) digital.
+              {isEn
+                ? 'Monitor your laboratory sample testing progress in real time—from registration and instrument analysis to digital Certificate of Analysis (SHU) issuance.'
+                : 'Pantau status pengujian sampel laboratorium Anda secara real-time dari registrasi, analisis instrumen, hingga penerbitan Sertifikat Hasil Uji (SHU) digital.'}
             </p>
           </div>
 
@@ -143,7 +194,7 @@ export const PiltTrackingSection: React.FC<PiltTrackingSectionProps> = ({
               className="flex items-center space-x-2 bg-[#FFE100] hover:bg-amber-400 text-neutral-950 font-bold text-xs px-4 py-2.5 rounded-xl shadow-xs transition-colors"
             >
               <FilePlus2 className="w-4 h-4" />
-              <span>Daftar Permohonan Uji Baru</span>
+              <span>{isEn ? 'Submit New Test Request' : 'Daftar Permohonan Uji Baru'}</span>
             </button>
           </div>
         </div>
@@ -160,7 +211,11 @@ export const PiltTrackingSection: React.FC<PiltTrackingSectionProps> = ({
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Masukkan Nomor Sampel (Contoh: LMG-2026-BBM-0492) atau Nama Perusahaan..."
+                placeholder={
+                  isEn
+                    ? 'Enter Sample Number (e.g., LMG-2026-BBM-0492) or Company Name...'
+                    : 'Masukkan Nomor Sampel (Contoh: LMG-2026-BBM-0492) atau Nama Perusahaan...'
+                }
                 className="w-full pl-11 pr-4 py-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-transparent text-sm text-slate-800 font-mono"
               />
             </div>
@@ -169,18 +224,20 @@ export const PiltTrackingSection: React.FC<PiltTrackingSectionProps> = ({
               className="w-full sm:w-auto px-6 py-3 bg-[#FFE100] hover:bg-amber-400 text-neutral-950 font-bold text-sm rounded-xl transition-colors flex items-center justify-center space-x-2 shadow-xs"
             >
               <Search className="w-4 h-4" />
-              <span>Cari Status Sampel</span>
+              <span>{isEn ? 'Track Sample' : 'Cari Status Sampel'}</span>
             </button>
           </form>
 
           {/* Quick Preset Buttons */}
           <div className="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center gap-2 text-xs">
-            <span className="text-slate-500 font-medium">Contoh Sampel Aktif:</span>
+            <span className="text-slate-500 font-medium">
+              {isEn ? 'Active Sample Presets:' : 'Contoh Sampel Aktif:'}
+            </span>
             {samplesList.slice(0, 3).map((item) => (
               <button
                 key={item.sampleCode}
                 onClick={() => {
-                  setSelectedSample(item);
+                  setSelectedSampleCode(item.sampleCode);
                   setSearchQuery(item.sampleCode);
                 }}
                 className={`px-3 py-1.5 rounded-lg border font-mono transition-colors ${
@@ -193,7 +250,7 @@ export const PiltTrackingSection: React.FC<PiltTrackingSectionProps> = ({
                 <span className={`ml-1.5 text-[10px] px-1.5 py-0.2 rounded ${
                   item.status === 'Selesai' ? 'bg-[#FFE100] text-neutral-950' : 'bg-amber-100 text-amber-900'
                 }`}>
-                  {item.status}
+                  {getSampleStatusLabel(item.status)}
                 </span>
               </button>
             ))}
@@ -207,7 +264,7 @@ export const PiltTrackingSection: React.FC<PiltTrackingSectionProps> = ({
             <div className="bg-gradient-to-r from-neutral-950 to-neutral-900 p-6 text-white flex flex-col md:flex-row md:items-center justify-between gap-4 border-b-4 border-[#FFE100]">
               <div>
                 <div className="flex items-center space-x-2 text-xs text-[#FFE100] font-mono mb-1">
-                  <span>Nomor Registrasi Sampel:</span>
+                  <span>{isEn ? 'Sample Registration No.:' : 'Nomor Registrasi Sampel:'}</span>
                   <strong className="text-white bg-neutral-800 px-2.5 py-0.5 rounded border border-neutral-700">
                     {selectedSample.sampleCode}
                   </strong>
@@ -216,7 +273,7 @@ export const PiltTrackingSection: React.FC<PiltTrackingSectionProps> = ({
                   {selectedSample.sampleType}
                 </h3>
                 <p className="text-sm text-neutral-200 mt-1 flex items-center gap-2">
-                  <span>Pelanggan / Pemohon:</span>
+                  <span>{isEn ? 'Client / Applicant:' : 'Pelanggan / Pemohon:'}</span>
                   <strong className="text-white underline decoration-[#FFE100] underline-offset-4">
                     {selectedSample.customerName}
                   </strong>
@@ -231,7 +288,7 @@ export const PiltTrackingSection: React.FC<PiltTrackingSectionProps> = ({
                       ? 'bg-[#FFE100] text-neutral-950'
                       : 'bg-amber-300 text-neutral-950'
                   }`}>
-                    Status: {selectedSample.status} ({selectedSample.progressPercent}%)
+                    {isEn ? 'Status:' : 'Status:'} {getSampleStatusLabel(selectedSample.status)} ({selectedSample.progressPercent}%)
                   </span>
                 </div>
 
@@ -241,7 +298,7 @@ export const PiltTrackingSection: React.FC<PiltTrackingSectionProps> = ({
                     className="flex items-center space-x-2 bg-[#FFE100] hover:bg-amber-400 text-neutral-950 text-xs font-bold px-3.5 py-2 rounded-lg transition-colors shadow-xs"
                   >
                     <FileCheck className="w-4 h-4 text-neutral-950" />
-                    <span>Lihat / Cetak SHU Digital</span>
+                    <span>{isEn ? 'View / Print Digital CoA (SHU)' : 'Lihat / Cetak SHU Digital'}</span>
                   </button>
                 )}
               </div>
@@ -250,7 +307,7 @@ export const PiltTrackingSection: React.FC<PiltTrackingSectionProps> = ({
             {/* 5-Step Visual Progress Bar */}
             <div className="p-6 sm:p-8 bg-slate-50/70 border-b border-slate-200">
               <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-6">
-                Alur Tahapan Layanan Pengujian PILT LEMIGAS:
+                {isEn ? 'LEMIGAS PILT Testing Workflow Stages:' : 'Alur Tahapan Layanan Pengujian PILT LEMIGAS:'}
               </h4>
 
               <div className="grid grid-cols-1 sm:grid-cols-5 gap-4 relative">
@@ -297,17 +354,23 @@ export const PiltTrackingSection: React.FC<PiltTrackingSectionProps> = ({
             {/* Metadata Summary Grid */}
             <div className="p-6 grid grid-cols-1 sm:grid-cols-3 gap-4 border-b border-slate-200 bg-white">
               <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
-                <span className="text-[11px] font-semibold text-slate-500 block">Tanggal Registrasi PILT:</span>
+                <span className="text-[11px] font-semibold text-slate-500 block">
+                  {isEn ? 'PILT Registration Date:' : 'Tanggal Registrasi PILT:'}
+                </span>
                 <span className="font-bold text-slate-800 text-sm">{selectedSample.submissionDate}</span>
               </div>
               <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
-                <span className="text-[11px] font-semibold text-slate-500 block">Estimasi Penerbitan SHU:</span>
+                <span className="text-[11px] font-semibold text-slate-500 block">
+                  {isEn ? 'Estimated CoA Completion:' : 'Estimasi Penerbitan SHU:'}
+                </span>
                 <span className="font-bold text-neutral-900 text-sm">{selectedSample.estimatedCompletionDate}</span>
               </div>
               <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
-                <span className="text-[11px] font-semibold text-slate-500 block">Nomor Sertifikat (SHU):</span>
+                <span className="text-[11px] font-semibold text-slate-500 block">
+                  {isEn ? 'Certificate Number (SHU):' : 'Nomor Sertifikat (SHU):'}
+                </span>
                 <span className="font-mono font-bold text-amber-800 text-sm">
-                  {selectedSample.shuNumber || 'Menunggu Selesai Pengujian'}
+                  {selectedSample.shuNumber || (isEn ? 'Pending Test Completion' : 'Menunggu Selesai Pengujian')}
                 </span>
               </div>
             </div>
@@ -317,10 +380,14 @@ export const PiltTrackingSection: React.FC<PiltTrackingSectionProps> = ({
               <div className="flex items-center justify-between mb-4">
                 <h4 className="text-sm font-extrabold text-neutral-900 uppercase tracking-wide flex items-center gap-2">
                   <FileText className="w-4 h-4 text-amber-700" />
-                  <span>Daftar Parameter Uji & Hasil Pengujian Laboratorium</span>
+                  <span>
+                    {isEn
+                      ? 'Registered Test Parameters & Laboratory Results'
+                      : 'Daftar Parameter Uji & Hasil Pengujian Laboratorium'}
+                  </span>
                 </h4>
                 <span className="text-xs text-slate-500 font-medium">
-                  {selectedSample.parameters.length} Parameter Uji Terdaftar
+                  {selectedSample.parameters.length} {isEn ? 'Registered Parameters' : 'Parameter Uji Terdaftar'}
                 </span>
               </div>
 
@@ -328,11 +395,11 @@ export const PiltTrackingSection: React.FC<PiltTrackingSectionProps> = ({
                 <table className="w-full text-left text-xs text-slate-700">
                   <thead className="bg-neutral-900 text-[#FFE100] uppercase text-[11px] font-semibold tracking-wider">
                     <tr>
-                      <th className="py-3 px-4">Parameter Uji</th>
-                      <th className="py-3 px-4">Metode Standar Acuan</th>
-                      <th className="py-3 px-4">Spesifikasi Kepdirjen Migas</th>
-                      <th className="py-3 px-4">Hasil Uji Laboratorium</th>
-                      <th className="py-3 px-4 text-right">Status Analisis</th>
+                      <th className="py-3 px-4">{isEn ? 'Test Parameter' : 'Parameter Uji'}</th>
+                      <th className="py-3 px-4">{isEn ? 'Standard Method' : 'Metode Standar Acuan'}</th>
+                      <th className="py-3 px-4">{isEn ? 'Migas Specification' : 'Spesifikasi Kepdirjen Migas'}</th>
+                      <th className="py-3 px-4">{isEn ? 'Laboratory Result' : 'Hasil Uji Laboratorium'}</th>
+                      <th className="py-3 px-4 text-right">{isEn ? 'Analysis Status' : 'Status Analisis'}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -352,7 +419,17 @@ export const PiltTrackingSection: React.FC<PiltTrackingSectionProps> = ({
                               ? 'bg-amber-100 text-amber-900'
                               : 'bg-slate-100 text-slate-600'
                           }`}>
-                            {param.status === 'Completed' ? 'Selesai' : param.status === 'In Progress' ? 'Uji Lab' : 'Antrean'}
+                            {param.status === 'Completed'
+                              ? isEn
+                                ? 'Completed'
+                                : 'Selesai'
+                              : param.status === 'In Progress'
+                              ? isEn
+                                ? 'Lab Testing'
+                                : 'Uji Lab'
+                              : isEn
+                              ? 'In Queue'
+                              : 'Antrean'}
                           </span>
                         </td>
                       </tr>
@@ -365,7 +442,9 @@ export const PiltTrackingSection: React.FC<PiltTrackingSectionProps> = ({
                 <div className="mt-4 p-3.5 rounded-xl bg-amber-50 border border-amber-200/80 text-amber-900 text-xs flex items-start space-x-2">
                   <AlertCircle className="w-4 h-4 text-amber-700 flex-shrink-0 mt-0.5" />
                   <p>
-                    <strong className="font-semibold">Catatan Manajer Teknis PILT: </strong>
+                    <strong className="font-semibold">
+                      {isEn ? 'PILT Technical Manager Note: ' : 'Catatan Manajer Teknis PILT: '}
+                    </strong>
                     {selectedSample.notes}
                   </p>
                 </div>
@@ -381,10 +460,14 @@ export const PiltTrackingSection: React.FC<PiltTrackingSectionProps> = ({
               <div className="flex items-center justify-between pb-4 border-b border-slate-200">
                 <div>
                   <h3 className="text-lg font-bold text-neutral-900">
-                    Pendaftaran Permohonan Pengujian Sampel (FPPU)
+                    {isEn
+                      ? 'Sample Testing Request Registration (FPPU)'
+                      : 'Pendaftaran Permohonan Pengujian Sampel (FPPU)'}
                   </h3>
                   <p className="text-xs text-slate-500">
-                    Pusat Informasi Layanan Terpadu (PILT) LEMIGAS
+                    {isEn
+                      ? 'Integrated Service Information Center (PILT) LEMIGAS'
+                      : 'Pusat Informasi Layanan Terpadu (PILT) LEMIGAS'}
                   </p>
                 </div>
                 <button
@@ -399,22 +482,30 @@ export const PiltTrackingSection: React.FC<PiltTrackingSectionProps> = ({
                 <div className="py-8 text-center space-y-3">
                   <CheckCircle2 className="w-12 h-12 text-amber-600 mx-auto" />
                   <h4 className="text-lg font-bold text-slate-800">
-                    Permohonan Berhasil Terdaftar!
+                    {isEn ? 'Request Successfully Registered!' : 'Permohonan Berhasil Terdaftar!'}
                   </h4>
                   <p className="text-xs text-slate-600">
-                    Nomor registrasi sampel Anda adalah: <strong className="font-mono text-amber-800">{formSuccess}</strong>. Silakan serahkan fisik sampel ke loket PILT Cipulir.
+                    {isEn ? (
+                      <>
+                        Your sample registration code is: <strong className="font-mono text-amber-800">{formSuccess}</strong>. Please deliver your sealed sample to the PILT Cipulir reception desk.
+                      </>
+                    ) : (
+                      <>
+                        Nomor registrasi sampel Anda adalah: <strong className="font-mono text-amber-800">{formSuccess}</strong>. Silakan serahkan fisik sampel ke loket PILT Cipulir.
+                      </>
+                    )}
                   </p>
                 </div>
               ) : (
                 <form onSubmit={handleCreateNewSample} className="space-y-4 pt-4">
                   <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1">
-                      Nama Instansi / Perusahaan Pemohon *
+                      {isEn ? 'Applicant Institution / Company Name *' : 'Nama Instansi / Perusahaan Pemohon *'}
                     </label>
                     <input
                       type="text"
                       required
-                      placeholder="Contoh: PT Surya Migas Mandiri"
+                      placeholder={isEn ? 'e.g., PT Surya Migas Mandiri' : 'Contoh: PT Surya Migas Mandiri'}
                       value={newCompany}
                       onChange={(e) => setNewCompany(e.target.value)}
                       className="w-full text-xs px-3 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500"
@@ -424,31 +515,46 @@ export const PiltTrackingSection: React.FC<PiltTrackingSectionProps> = ({
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="block text-xs font-bold text-slate-700 mb-1">
-                        Komoditas Pengujian *
+                        {isEn ? 'Testing Commodity *' : 'Komoditas Pengujian *'}
                       </label>
                       <select
                         value={newCommodity}
                         onChange={(e) => setNewCommodity(e.target.value)}
                         className="w-full text-xs px-3 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500"
                       >
-                        <option>Bahan Bakar Minyak (BBM)</option>
-                        <option>Biofuel / Biodiesel (B35 & B40)</option>
-                        <option>Minyak Pelumas & Gemuk</option>
-                        <option>Gas Bumi & LPG</option>
-                        <option>Batuan Reservoir & Core Plug</option>
-                        <option>Inhibitor Korosi & Metalurgi</option>
-                        <option>Jasa Kalibrasi Alat</option>
+                        {(isEn
+                          ? [
+                              'Fuel Oil (BBM)',
+                              'Biofuel / Biodiesel (B35 & B40)',
+                              'Lubricants & Grease',
+                              'Natural Gas & LPG',
+                              'Reservoir Rock & Core Plug',
+                              'Corrosion Inhibitor & Metallurgy',
+                              'Instrument Calibration Services'
+                            ]
+                          : [
+                              'Bahan Bakar Minyak (BBM)',
+                              'Biofuel / Biodiesel (B35 & B40)',
+                              'Minyak Pelumas & Gemuk',
+                              'Gas Bumi & LPG',
+                              'Batuan Reservoir & Core Plug',
+                              'Inhibitor Korosi & Metalurgi',
+                              'Jasa Kalibrasi Alat'
+                            ]
+                        ).map((opt) => (
+                          <option key={opt}>{opt}</option>
+                        ))}
                       </select>
                     </div>
 
                     <div>
                       <label className="block text-xs font-bold text-slate-700 mb-1">
-                        Identitas / Kode Sampel Pemohon *
+                        {isEn ? 'Sample Identifier / Code *' : 'Identitas / Kode Sampel Pemohon *'}
                       </label>
                       <input
                         type="text"
                         required
-                        placeholder="Contoh: Tangki 04 - Pertalite"
+                        placeholder={isEn ? 'e.g., Tank 04 - Gasoline' : 'Contoh: Tangki 04 - Pertalite'}
                         value={newSampleName}
                         onChange={(e) => setNewSampleName(e.target.value)}
                         className="w-full text-xs px-3 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500"
@@ -459,11 +565,11 @@ export const PiltTrackingSection: React.FC<PiltTrackingSectionProps> = ({
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="block text-xs font-bold text-slate-700 mb-1">
-                        Email PIC Teknis
+                        {isEn ? 'Technical PIC Email' : 'Email PIC Teknis'}
                       </label>
                       <input
                         type="email"
-                        placeholder="pic@perusahaan.co.id"
+                        placeholder={isEn ? 'pic@company.co.id' : 'pic@perusahaan.co.id'}
                         value={newEmail}
                         onChange={(e) => setNewEmail(e.target.value)}
                         className="w-full text-xs px-3 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500"
@@ -472,7 +578,7 @@ export const PiltTrackingSection: React.FC<PiltTrackingSectionProps> = ({
 
                     <div>
                       <label className="block text-xs font-bold text-slate-700 mb-1">
-                        No. Kontak WhatsApp / Telepon
+                        {isEn ? 'WhatsApp / Phone Number' : 'No. Kontak WhatsApp / Telepon'}
                       </label>
                       <input
                         type="tel"
@@ -485,7 +591,10 @@ export const PiltTrackingSection: React.FC<PiltTrackingSectionProps> = ({
                   </div>
 
                   <div className="bg-amber-50/70 p-3 rounded-lg text-[11px] text-amber-950 border border-amber-200">
-                    <strong>Ketentuan Sampel:</strong> Sampel harus dikemas dalam wadah bersegel rapi sesuai standar keselamatan kerja migas. Kode registrasi resmi akan diterbitkan untuk pelacakan online.
+                    <strong>{isEn ? 'Sample Packaging Guidelines:' : 'Ketentuan Sampel:'}</strong>{' '}
+                    {isEn
+                      ? 'Samples must be packaged in tightly sealed containers compliant with oil and gas occupational safety standards. An official tracking registration code will be issued immediately.'
+                      : 'Sampel harus dikemas dalam wadah bersegel rapi sesuai standar keselamatan kerja migas. Kode registrasi resmi akan diterbitkan untuk pelacakan online.'}
                   </div>
 
                   <div className="flex justify-end space-x-2 pt-2">
@@ -494,13 +603,13 @@ export const PiltTrackingSection: React.FC<PiltTrackingSectionProps> = ({
                       onClick={() => setShowRequestForm(false)}
                       className="px-4 py-2 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100"
                     >
-                      Batal
+                      {isEn ? 'Cancel' : 'Batal'}
                     </button>
                     <button
                       type="submit"
                       className="px-5 py-2 rounded-lg text-xs font-bold bg-[#FFE100] hover:bg-amber-400 text-neutral-950 shadow-xs"
                     >
-                      Kirim Pendaftaran Permohonan
+                      {isEn ? 'Submit Application' : 'Kirim Pendaftaran Permohonan'}
                     </button>
                   </div>
                 </form>

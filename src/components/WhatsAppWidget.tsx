@@ -92,7 +92,7 @@ export const WhatsAppWidget: React.FC<WhatsAppWidgetProps> = ({
       {isOpen && (
         <div
           role="dialog"
-          aria-label="Layanan WhatsApp PILT LEMIGAS"
+          aria-label={lang === 'EN' ? 'PILT LEMIGAS WhatsApp Service' : 'Layanan WhatsApp PILT LEMIGAS'}
           className="mb-3 w-[calc(100vw-2.5rem)] sm:w-[360px] rounded-2xl bg-white shadow-2xl border border-slate-200 overflow-hidden"
         >
           {/* WhatsApp Header */}
@@ -126,7 +126,9 @@ export const WhatsAppWidget: React.FC<WhatsAppWidgetProps> = ({
             {/* Official Greeting Bubble */}
             <div className="bg-white rounded-xl rounded-tl-none px-3.5 py-2.5 shadow-sm border border-amber-200/70 text-xs text-slate-700 leading-relaxed">
               <p className="font-bold text-amber-800 mb-1">
-                Pusat Informasi Layanan Terpadu (PILT)
+                {lang === 'EN'
+                  ? 'Integrated Service Information Center (PILT)'
+                  : 'Pusat Informasi Layanan Terpadu (PILT)'}
               </p>
               <p>
                 {lang === 'EN'

@@ -1,13 +1,29 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
+  ArrowUpRight,
   ChevronDown,
   FileSearch,
+  FlaskConical,
   Menu,
   Phone,
   Search,
   Sliders,
   X
 } from 'lucide-react';
+import {
+  LABORATORIES_DATA,
+  MOCK_SAMPLES,
+  NEWS_DATA,
+  PUBLICATIONS_DATA,
+  TARIFF_PARAMETERS
+} from '../data/lemigasData';
+import {
+  LABORATORIES_DATA_EN,
+  MOCK_SAMPLES_EN,
+  NEWS_DATA_EN,
+  PUBLICATIONS_DATA_EN,
+  TARIFF_PARAMETERS_EN
+} from '../data/lemigasDataEn';
 import { NavigationTab } from '../types';
 
 interface HeaderProps {
@@ -100,7 +116,7 @@ export const Header: React.FC<HeaderProps> = ({
     },
     {
       id: 'pilt',
-      label: 'PILT Online'
+      label: lang === 'ID' ? 'PILT Online' : 'PILT Tracking'
     },
     {
       id: 'kontak',
@@ -121,23 +137,282 @@ export const Header: React.FC<HeaderProps> = ({
     setMobileMenuOpen(false);
   };
 
+  interface LiveSearchResult {
+    id: string;
+    category: string;
+    title: string;
+    subtitle: string;
+    onSelect: () => void;
+  }
+
+  const liveSearchResults = useMemo<LiveSearchResult[]>(() => {
+    const q = globalSearchQuery.trim().toLowerCase();
+    if (q.length < 2) return [];
+
+    const isEn = lang === 'EN';
+    const samples = isEn ? MOCK_SAMPLES_EN : MOCK_SAMPLES;
+    const labs = isEn ? LABORATORIES_DATA_EN : LABORATORIES_DATA;
+    const tariffs = isEn ? TARIFF_PARAMETERS_EN : TARIFF_PARAMETERS;
+    const pubs = isEn ? PUBLICATIONS_DATA_EN : PUBLICATIONS_DATA;
+    const news = isEn ? NEWS_DATA_EN : NEWS_DATA;
+
+    const results: LiveSearchResult[] = [];
+
+    // 1. Sample tracking matches
+    samples.forEach((sample) => {
+      const hay = `${sample.sampleCode} ${sample.customerName} ${sample.sampleType} ${sample.shuNumber || ''}`.toLowerCase();
+      if (hay.includes(q)) {
+        results.push({
+          id: `sample-${sample.sampleCode}`,
+          category: isEn ? 'PILT Sample' : 'Sampel PILT',
+          title: `${sample.sampleCode} — ${sample.sampleType}`,
+          subtitle: `${sample.customerName} • ${sample.progressPercent}%`,
+          onSelect: () => {
+            setSearchOpen(false);
+            setGlobalSearchQuery('');
+            onOpenSampleTracker(sample.sampleCode);
+          }
+        });
+      }
+    });
+
+    // 2. Laboratory matches
+    labs.forEach((lab) => {
+      const hay = `${lab.name} ${lab.description} ${lab.kanAccreditation} ${lab.instruments.join(' ')} ${lab.capabilities.join(' ')}`.toLowerCase();
+      if (hay.includes(q)) {
+        results.push({
+          id: `lab-${lab.id}`,
+          category: isEn ? 'Laboratory' : 'Laboratorium',
+          title: lab.name,
+          subtitle: `${lab.kanAccreditation} • ${lab.head}`,
+          onSelect: () => {
+            setSearchOpen(false);
+            setGlobalSearchQuery('');
+            handleSelectNav('laboratorium', undefined, lab.division);
+          }
+        });
+      }
+    });
+
+    // 3. BLU Tariff parameter matches
+    tariffs.forEach((param) => {
+      const hay = `${param.name} ${param.method} ${param.category}`.toLowerCase();
+      if (hay.includes(q)) {
+        results.push({
+          id: `tariff-${param.id}`,
+          category: isEn ? 'BLU Tariff' : 'Tarif BLU',
+          title: `${param.name} (${param.method})`,
+          subtitle: `Rp ${param.price.toLocaleString('id-ID')} / ${param.unit} • ${param.durationDays} ${isEn ? 'working days' : 'hari kerja'}`,
+          onSelect: () => {
+            setSearchOpen(false);
+            setGlobalSearchQuery('');
+            onOpenTarifModal();
+          }
+        });
+      }
+    });
+
+    // 4. Scientific Publication matches
+    pubs.forEach((pub) => {
+      const authorsText = pub.authors.join(', ');
+      const hay = `${pub.title} ${authorsText} ${pub.journal} ${pub.abstract}`.toLowerCase();
+      if (hay.includes(q)) {
+        results.push({
+          id: `pub-${pub.id}`,
+          category: isEn ? 'Publication' : 'Publikasi',
+          title: pub.title,
+          subtitle: `${pub.journal} (${pub.year}) • ${authorsText}`,
+          onSelect: () => {
+            setSearchOpen(false);
+            setGlobalSearchQuery('');
+            handleSelectNav('publikasi', undefined, pub.journal);
+          }
+        });
+      }
+    });
+
+    // 5. News & Press Release matches
+    news.forEach((item) => {
+      const hay = `${item.title} ${item.summary} ${item.category}`.toLowerCase();
+      if (hay.includes(q)) {
+        results.push({
+          id: `news-${item.id}`,
+          category: isEn ? 'News' : 'Berita',
+          title: item.title,
+          subtitle: `${item.date} • ${item.summary}`,
+          onSelect: () => {
+            setSearchOpen(false);
+            setGlobalSearchQuery('');
+            handleSelectNav('berita');
+          }
+        });
+      }
+    });
+
+    // 6. Portal Section & Profile / PPID shortcuts
+    const quickPages: Array<{
+      id: string;
+      keywords: string;
+      category: string;
+      title: string;
+      subtitle: string;
+      tab: NavigationTab;
+      subTab?: string;
+      action?: () => void;
+    }> = [
+      {
+        id: 'page-profile-leadership',
+        keywords: 'profil profile iksan kiat struktur organisasi structure leadership pimpinan sejarah history visi misi vision',
+        category: isEn ? 'Profile' : 'Profil',
+        title: isEn
+          ? 'Leadership, History & KAN Accreditation Profile'
+          : 'Profil Pimpinan, Sejarah & Akreditasi KAN LEMIGAS',
+        subtitle: isEn
+          ? 'Head of LEMIGAS: Muhammad Iksan Kiat, B.Eng., M.Eng., M.Sc'
+          : 'Kepala Balai Besar: Muhammad Iksan Kiat, B.Eng., M.Eng., M.Sc',
+        tab: 'profil',
+        subTab: 'struktur'
+      },
+      {
+        id: 'page-services',
+        keywords: 'layanan service testing pengujian bbm biofuel b40 pelumas lubricant lspro gas kalibrasi calibration',
+        category: isEn ? 'Services' : 'Layanan',
+        title: isEn
+          ? 'Oil & Gas Testing and Certification Services'
+          : 'Katalog Layanan Pengujian & Sertifikasi Migas',
+        subtitle: isEn
+          ? 'Fuel, Biofuel B35/B40, NPT Lubricants, Gas, Upstream & Calibration'
+          : 'BBM, Biofuel B35/B40, Pelumas NPT, Gas Bumi, Hulu & Kalibrasi',
+        tab: 'layanan'
+      },
+      {
+        id: 'page-ppid',
+        keywords: 'ppid kontak contact whatsapp alamat address wbs lapor faq pengaduan complaint informasi publik',
+        category: isEn ? 'PPID & Contact' : 'PPID & Kontak',
+        title: isEn
+          ? 'Public Information (PPID), FAQ & Cipulir Service Desk'
+          : 'Layanan Informasi Publik (PPID), FAQ & Kontak PILT',
+        subtitle: isEn
+          ? 'WhatsApp PILT +62 811-6344-422 • Jl. Ciledug Raya Kav. 109'
+          : 'WhatsApp PILT +62 811-6344-422 • Jl. Ciledug Raya Kav. 109',
+        tab: 'ppid'
+      }
+    ];
+
+    quickPages.forEach((page) => {
+      if (page.keywords.includes(q)) {
+        results.push({
+          id: page.id,
+          category: page.category,
+          title: page.title,
+          subtitle: page.subtitle,
+          onSelect: () => {
+            setSearchOpen(false);
+            setGlobalSearchQuery('');
+            handleSelectNav(page.tab, page.action, page.subTab);
+          }
+        });
+      }
+    });
+
+    return results.slice(0, 7);
+  }, [globalSearchQuery, lang]);
+
   const handleGlobalSearch = (e: React.FormEvent) => {
     e.preventDefault();
-    const q = globalSearchQuery.trim().toLowerCase();
+    const rawQuery = globalSearchQuery.trim();
+    const q = rawQuery.toLowerCase();
     if (!q) return;
 
-    if (q.startsWith('lmg-') || q.includes('sampel') || q.includes('shu') || q.includes('lacak')) {
-      onOpenSampleTracker(globalSearchQuery.trim());
-    } else if (q.includes('tarif') || q.includes('harga') || q.includes('biaya') || q.includes('pmk')) {
+    if (
+      q.startsWith('lmg-') ||
+      q.includes('sampel') ||
+      q.includes('sample') ||
+      q.includes('shu') ||
+      q.includes('coa') ||
+      q.includes('lacak') ||
+      q.includes('track') ||
+      q.includes('fppu')
+    ) {
+      onOpenSampleTracker(rawQuery);
+    } else if (
+      q.includes('tarif') ||
+      q.includes('tariff') ||
+      q.includes('harga') ||
+      q.includes('price') ||
+      q.includes('biaya') ||
+      q.includes('cost') ||
+      q.includes('fee') ||
+      q.includes('pmk') ||
+      q.includes('blu') ||
+      q.includes('kalkulator') ||
+      q.includes('calculator')
+    ) {
       onOpenTarifModal();
-    } else if (q.includes('lab') || q.includes('kalibrasi') || q.includes('instrumen')) {
+    } else if (
+      q.includes('lab') ||
+      q.includes('kalibrasi') ||
+      q.includes('calibration') ||
+      q.includes('instrumen') ||
+      q.includes('instrument') ||
+      q.includes('pvt') ||
+      q.includes('korosi') ||
+      q.includes('corrosion')
+    ) {
       handleSelectNav('laboratorium');
-    } else if (q.includes('jurnal') || q.includes('lpmgb') || q.includes('scog')) {
+    } else if (
+      q.includes('jurnal') ||
+      q.includes('journal') ||
+      q.includes('lpmgb') ||
+      q.includes('scog') ||
+      q.includes('publikasi') ||
+      q.includes('publication') ||
+      q.includes('paper') ||
+      q.includes('riset') ||
+      q.includes('research')
+    ) {
       handleSelectNav('publikasi');
-    } else if (q.includes('berita') || q.includes('b40') || q.includes('siaran')) {
+    } else if (
+      q.includes('berita') ||
+      q.includes('news') ||
+      q.includes('b40') ||
+      q.includes('siaran') ||
+      q.includes('press') ||
+      q.includes('agenda') ||
+      q.includes('event')
+    ) {
       handleSelectNav('berita');
-    } else if (q.includes('ppid') || q.includes('kontak') || q.includes('alamat')) {
-      handleSelectNav('kontak');
+    } else if (
+      q.includes('ppid') ||
+      q.includes('kontak') ||
+      q.includes('contact') ||
+      q.includes('alamat') ||
+      q.includes('address') ||
+      q.includes('faq') ||
+      q.includes('wbs') ||
+      q.includes('lapor') ||
+      q.includes('whatsapp')
+    ) {
+      handleSelectNav('ppid');
+    } else if (
+      q.includes('profil') ||
+      q.includes('profile') ||
+      q.includes('sejarah') ||
+      q.includes('history') ||
+      q.includes('visi') ||
+      q.includes('vision') ||
+      q.includes('iksan') ||
+      q.includes('struktur') ||
+      q.includes('structure') ||
+      q.includes('maklumat') ||
+      q.includes('charter') ||
+      q.includes('akreditasi') ||
+      q.includes('accreditation')
+    ) {
+      handleSelectNav('profil');
+    } else if (liveSearchResults.length > 0) {
+      liveSearchResults[0].onSelect();
+      return;
     } else {
       handleSelectNav('layanan');
     }
@@ -259,7 +534,7 @@ export const Header: React.FC<HeaderProps> = ({
             {/* Stacked Wordmark matching ESDM screenshot */}
             <div className="flex flex-col">
               <span className="text-[10px] sm:text-[11px] font-bold tracking-[0.04em] text-slate-900 uppercase leading-none">
-                KEMENTERIAN ESDM
+                {lang === 'ID' ? 'KEMENTERIAN ESDM' : 'MINISTRY OF ESDM'}
               </span>
               <span className="text-xl sm:text-[23px] font-black tracking-tight text-slate-950 leading-none mt-1 group-hover:text-amber-700 transition-colors">
                 LEMIGAS
@@ -337,7 +612,7 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
       </div>
 
-      {/* 3. Expandable Global Search Bar (triggered by Search Icon in Yellow Bar) */}
+      {/* 3. Expandable Global Search Bar with Live Results (triggered by Search Icon in Yellow Bar) */}
       {searchOpen && (
         <div className="bg-slate-50 border-b border-slate-200 px-4 sm:px-8 py-4 shadow-md">
           <div className="max-w-4xl mx-auto">
@@ -349,21 +624,77 @@ export const Header: React.FC<HeaderProps> = ({
                   autoFocus
                   value={globalSearchQuery}
                   onChange={(e) => setGlobalSearchQuery(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape') {
+                      setSearchOpen(false);
+                    }
+                  }}
                   placeholder={
                     lang === 'ID'
-                      ? 'Cari nomor sampel PILT (contoh: LMG-2026-BBM-0492), tarif uji, laboratorium, atau jurnal...'
-                      : 'Search PILT sample ID, testing tariffs, laboratories, or publications...'
+                      ? 'Cari nomor sampel PILT (contoh: LMG-2026-BBM-0492), tarif uji, laboratorium, berita, atau jurnal...'
+                      : 'Search PILT sample ID, testing tariffs, laboratories, news, or publications...'
                   }
-                  className="w-full pl-10 pr-4 py-2.5 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500"
+                  className="w-full pl-10 pr-9 py-2.5 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500"
                 />
+                {globalSearchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setGlobalSearchQuery('')}
+                    aria-label={lang === 'ID' ? 'Hapus kata kunci' : 'Clear search query'}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
               </div>
               <button
                 type="submit"
-                className="px-5 py-2.5 bg-[#FFE100] hover:bg-amber-400 text-neutral-950 font-bold text-sm rounded-lg transition-colors whitespace-nowrap shrink-0"
+                className="px-5 py-2.5 bg-[#FFE100] hover:bg-amber-400 text-neutral-950 font-bold text-sm rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 {lang === 'ID' ? 'Cari' : 'Search'}
               </button>
             </form>
+
+            {/* Instant Live Search Results */}
+            {globalSearchQuery.trim().length >= 2 && (
+              <div className="mt-3 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                {liveSearchResults.length > 0 ? (
+                  <div className="divide-y divide-slate-100 max-h-72 overflow-y-auto">
+                    {liveSearchResults.map((result) => (
+                      <button
+                        key={result.id}
+                        type="button"
+                        onClick={result.onSelect}
+                        className="w-full text-left px-4 py-2.5 hover:bg-amber-50/70 transition-colors flex items-center justify-between gap-3 cursor-pointer"
+                      >
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2 mb-0.5">
+                            <span className="inline-block text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded bg-amber-100 text-amber-900 shrink-0">
+                              {result.category}
+                            </span>
+                            <span className="text-xs sm:text-sm font-bold text-slate-900 truncate">
+                              {result.title}
+                            </span>
+                          </div>
+                          <p className="text-[11px] text-slate-500 truncate">{result.subtitle}</p>
+                        </div>
+                        <ArrowUpRight className="w-4 h-4 text-amber-700 shrink-0" />
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="px-4 py-3 text-xs text-slate-500 flex items-center justify-between">
+                    <span>
+                      {lang === 'ID'
+                        ? `Tidak ada kecocokan langsung untuk "${globalSearchQuery}". Tekan Cari untuk melihat layanan pengujian.`
+                        : `No exact match for "${globalSearchQuery}". Press Search to browse Testing Services.`}
+                    </span>
+                    <FlaskConical className="w-4 h-4 text-amber-700 shrink-0 ml-2" />
+                  </div>
+                )}
+              </div>
+            )}
+
             <div className="mt-2.5 flex flex-wrap items-center gap-3 text-xs text-slate-600">
               <span>{lang === 'ID' ? 'Akses Cepat:' : 'Quick Links:'}</span>
               <button
@@ -372,7 +703,7 @@ export const Header: React.FC<HeaderProps> = ({
                   setSearchOpen(false);
                   onOpenSampleTracker('LMG-2026-BBM-0492');
                 }}
-                className="text-amber-800 hover:underline font-semibold"
+                className="text-amber-800 hover:underline font-semibold cursor-pointer"
               >
                 LMG-2026-BBM-0492
               </button>
@@ -383,7 +714,7 @@ export const Header: React.FC<HeaderProps> = ({
                   setSearchOpen(false);
                   onOpenTarifModal();
                 }}
-                className="text-amber-800 hover:underline font-semibold"
+                className="text-amber-800 hover:underline font-semibold cursor-pointer"
               >
                 {lang === 'ID' ? 'Simulasi Tarif PMK 171' : 'BLU Tariff Calculator'}
               </button>
@@ -394,7 +725,7 @@ export const Header: React.FC<HeaderProps> = ({
                   setSearchOpen(false);
                   handleSelectNav('laboratorium');
                 }}
-                className="text-amber-800 hover:underline font-semibold"
+                className="text-amber-800 hover:underline font-semibold cursor-pointer"
               >
                 {lang === 'ID' ? 'Laboratorium KAN' : 'KAN Laboratories'}
               </button>
@@ -418,7 +749,7 @@ export const Header: React.FC<HeaderProps> = ({
                   className="p-2.5 bg-[#FFE100] text-slate-950 font-bold rounded-lg text-xs flex items-center justify-center gap-1.5"
                 >
                   <FileSearch className="w-4 h-4" />
-                  <span>Lacak Sampel</span>
+                  <span>{lang === 'ID' ? 'Lacak Sampel' : 'Track Sample'}</span>
                 </button>
                 <button
                   type="button"
@@ -429,7 +760,7 @@ export const Header: React.FC<HeaderProps> = ({
                   className="p-2.5 bg-neutral-900 text-[#FFE100] font-bold rounded-lg text-xs flex items-center justify-center gap-1.5"
                 >
                   <Sliders className="w-4 h-4" />
-                  <span>Tarif BLU</span>
+                  <span>{lang === 'ID' ? 'Tarif BLU' : 'BLU Tariffs'}</span>
                 </button>
               </div>
 
@@ -470,9 +801,15 @@ export const Header: React.FC<HeaderProps> = ({
             </div>
 
             <div className="pt-5 border-t border-slate-200 text-xs text-slate-500 space-y-1">
-              <p className="font-semibold text-slate-800">Balai Besar Pengujian Migas LEMIGAS</p>
-              <p>Jl. Ciledug Raya Kav. 109, Jakarta Selatan</p>
-              <p className="text-amber-800 font-bold pt-1">Contact Center ESDM: 136</p>
+              <p className="font-semibold text-slate-800">
+                {lang === 'ID'
+                  ? 'Balai Besar Pengujian Migas LEMIGAS'
+                  : 'Oil & Gas Testing Center LEMIGAS'}
+              </p>
+              <p>Jl. Ciledug Raya Kav. 109, {lang === 'ID' ? 'Jakarta Selatan' : 'South Jakarta'}</p>
+              <p className="text-amber-800 font-bold pt-1">
+                {lang === 'ID' ? 'Contact Center ESDM: 136' : 'ESDM Contact Center: 136'}
+              </p>
             </div>
           </div>
         </div>

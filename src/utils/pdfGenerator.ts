@@ -61,7 +61,7 @@ function drawLemigasHeaderBanner(doc: jsPDF, subtitle: string) {
   doc.text(sanitizePdfText(subtitle), 33, 21.5);
 }
 
-function drawPageFooter(doc: jsPDF, footerNote: string) {
+function drawPageFooter(doc: jsPDF, footerNote: string, lang: 'ID' | 'EN' = 'ID') {
   const pageCount = doc.getNumberOfPages();
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();
@@ -74,18 +74,26 @@ function drawPageFooter(doc: jsPDF, footerNote: string) {
     doc.setFontSize(7.5);
     doc.setTextColor(100, 116, 139);
     doc.text(sanitizePdfText(footerNote), 14, pageHeight - 8.5);
-    doc.text(`Halaman ${i} dari ${pageCount}`, pageWidth - 14, pageHeight - 8.5, { align: 'right' });
+    doc.text(
+      lang === 'EN' ? `Page ${i} of ${pageCount}` : `Halaman ${i} dari ${pageCount}`,
+      pageWidth - 14,
+      pageHeight - 8.5,
+      { align: 'right' }
+    );
   }
 }
 
-export function downloadPublicationPdf(paper: PublicationItem): void {
+export function downloadPublicationPdf(paper: PublicationItem, lang: 'ID' | 'EN' = 'ID'): void {
   const doc = new jsPDF({ unit: 'mm', format: 'a4' });
   const pageWidth = doc.internal.pageSize.getWidth();
   const contentWidth = pageWidth - 28;
+  const isEn = lang === 'EN';
 
   const journalFullName =
     paper.journal === 'LPMGB'
-      ? 'Lembaran Publikasi Minyak dan Gas Bumi (Terakreditasi SINTA 2)'
+      ? isEn
+        ? 'Lembaran Publikasi Minyak dan Gas Bumi (SINTA 2 Accredited)'
+        : 'Lembaran Publikasi Minyak dan Gas Bumi (Terakreditasi SINTA 2)'
       : 'Scientific Contributions Oil and Gas (Open Access Journal)';
 
   drawLemigasHeaderBanner(doc, `${journalFullName}  |  ${paper.volume}`);
@@ -100,7 +108,11 @@ export function downloadPublicationPdf(paper: PublicationItem): void {
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8.5);
   doc.setTextColor(146, 64, 14);
-  doc.text(`${paper.journal}  |  ${sanitizePdfText(paper.volume)}  |  Tahun ${paper.year}`, 18, y + 1.5);
+  doc.text(
+    `${paper.journal}  |  ${sanitizePdfText(paper.volume)}  |  ${isEn ? 'Year' : 'Tahun'} ${paper.year}`,
+    18,
+    y + 1.5
+  );
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8);
@@ -121,14 +133,23 @@ export function downloadPublicationPdf(paper: PublicationItem): void {
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(9.5);
   doc.setTextColor(30, 41, 59);
-  const authorLines = doc.splitTextToSize(`Penulis: ${sanitizePdfText(paper.authors.join('; '))}`, contentWidth);
+  const authorLines = doc.splitTextToSize(
+    `${isEn ? 'Authors' : 'Penulis'}: ${sanitizePdfText(paper.authors.join('; '))}`,
+    contentWidth
+  );
   doc.text(authorLines, 14, y);
   y += authorLines.length * 4.8 + 1.5;
 
   doc.setFont('helvetica', 'italic');
   doc.setFontSize(8.5);
   doc.setTextColor(71, 85, 105);
-  doc.text('Afiliasi: Balai Besar Pengujian Minyak dan Gas Bumi (LEMIGAS), Ditjen Migas, Kementerian ESDM RI', 14, y);
+  doc.text(
+    isEn
+      ? 'Affiliation: Oil and Gas Testing Center (LEMIGAS), Directorate General of Oil and Gas, Ministry of ESDM'
+      : 'Afiliasi: Balai Besar Pengujian Minyak dan Gas Bumi (LEMIGAS), Ditjen Migas, Kementerian ESDM RI',
+    14,
+    y
+  );
   y += 8;
 
   doc.setDrawColor(203, 213, 225);
@@ -163,37 +184,70 @@ export function downloadPublicationPdf(paper: PublicationItem): void {
     y += 3;
   };
 
-  addSection('ABSTRAK / RINGKASAN EKSEKUTIF', [paper.abstract]);
+  addSection(isEn ? 'ABSTRACT / EXECUTIVE SUMMARY' : 'ABSTRAK / RINGKASAN EKSEKUTIF', [paper.abstract]);
 
-  addSection('1. LATAR BELAKANG & RUANG LINGKUP PENELITIAN', [
-    `Penelitian ini dilaksanakan oleh kelompok peneliti dan penguji mutu Balai Besar Pengujian Minyak dan Gas Bumi (LEMIGAS) dalam rangka penguatan standar mutu energi nasional serta dukungan teknis bagi sektor hulu dan hilir migas Indonesia (${paper.year}).`,
-    'Seluruh rangkaian pengujian mengacu pada prosedur mutu laboratorium terakreditasi Komite Akreditasi Nasional (KAN LP-001-IDN dan LK-001-IDN) berbasis standar internasional ISO/IEC 17025.'
-  ]);
+  addSection(
+    isEn ? '1. BACKGROUND & RESEARCH SCOPE' : '1. LATAR BELAKANG & RUANG LINGKUP PENELITIAN',
+    isEn
+      ? [
+          `This research was conducted by researchers and testing engineers at the Oil and Gas Testing Center (LEMIGAS) to strengthen national energy quality standards and provide technical support for Indonesia's upstream and downstream oil and gas sector (${paper.year}).`,
+          'All laboratory testing workflows follow quality management procedures accredited by the National Accreditation Committee (KAN LP-001-IDN and LK-001-IDN) under ISO/IEC 17025.'
+        ]
+      : [
+          `Penelitian ini dilaksanakan oleh kelompok peneliti dan penguji mutu Balai Besar Pengujian Minyak dan Gas Bumi (LEMIGAS) dalam rangka penguatan standar mutu energi nasional serta dukungan teknis bagi sektor hulu dan hilir migas Indonesia (${paper.year}).`,
+          'Seluruh rangkaian pengujian mengacu pada prosedur mutu laboratorium terakreditasi Komite Akreditasi Nasional (KAN LP-001-IDN dan LK-001-IDN) berbasis standar internasional ISO/IEC 17025.'
+        ]
+  );
 
-  addSection('2. METODOLOGI & FASILITAS LABORATORIUM LEMIGAS', [
-    'Sampel uji disiapkan dan dikarakterisasi menggunakan instrumen analitik presisi tinggi di kampus LEMIGAS Cipulir, Jakarta Selatan, mencakup verifikasi kalibrasi alat ukur, pengendalian mutu internal (CRM), dan validasi metode sesuai acuan ASTM, ISO, NACE, dan SNI.',
-    'Data eksperimen dicatat secara berulang untuk menjamin tingkat ketidakpastian pengukuran (measurement uncertainty) yang terukur serta ketertelusuran metrologi nasional.'
-  ]);
+  addSection(
+    isEn ? '2. LABORATORY METHODOLOGY & FACILITIES' : '2. METODOLOGI & FASILITAS LABORATORIUM LEMIGAS',
+    isEn
+      ? [
+          'Test samples were prepared and characterized using high-precision analytical instrumentation at the LEMIGAS Cipulir campus in South Jakarta, covering instrument calibration verification, certified reference materials (CRM), and ASTM/ISO/NACE/SNI method validation.',
+          'Experimental measurements were replicated to establish calibrated measurement uncertainty and national metrological traceability.'
+        ]
+      : [
+          'Sampel uji disiapkan dan dikarakterisasi menggunakan instrumen analitik presisi tinggi di kampus LEMIGAS Cipulir, Jakarta Selatan, mencakup verifikasi kalibrasi alat ukur, pengendalian mutu internal (CRM), dan validasi metode sesuai acuan ASTM, ISO, NACE, dan SNI.',
+          'Data eksperimen dicatat secara berulang untuk menjamin tingkat ketidakpastian pengukuran (measurement uncertainty) yang terukur serta ketertelusuran metrologi nasional.'
+        ]
+  );
 
-  addSection('3. TEMUAN UTAMA & IMPLIKASI INDUSTRI', [
-    paper.abstract,
-    'Hasil kajian ini memberikan rujukan teknis langsung bagi regulator (Ditjen Migas), pelaku industri hilir dan KKKS, serta pemangku kepentingan transisi energi nasional.'
-  ]);
+  addSection(
+    isEn ? '3. KEY FINDINGS & INDUSTRY IMPLICATIONS' : '3. TEMUAN UTAMA & IMPLIKASI INDUSTRI',
+    isEn
+      ? [
+          paper.abstract,
+          'These findings serve as a technical benchmark for regulators (Directorate General of Oil and Gas), upstream PSC operators, downstream distributors, and energy transition stakeholders.'
+        ]
+      : [
+          paper.abstract,
+          'Hasil kajian ini memberikan rujukan teknis langsung bagi regulator (Ditjen Migas), pelaku industri hilir dan KKKS, serta pemangku kepentingan transisi energi nasional.'
+        ]
+  );
 
-  addSection('4. REFERENSI & INFORMASI SITASI', [
-    `Sitasi Resmi: ${paper.authors.join(', ')} (${paper.year}). "${paper.title}". ${paper.journal}, ${paper.volume}. DOI: ${paper.doi}.`,
-    'Portal Publikasi Ilmiah LEMIGAS: https://www.lemigas.esdm.go.id  |  Jl. Ciledug Raya Kav. 109, Cipulir, Jakarta Selatan 12230.'
-  ]);
+  addSection(
+    isEn ? '4. CITATION & ARCHIVE DETAILS' : '4. REFERENSI & INFORMASI SITASI',
+    isEn
+      ? [
+          `Official Citation: ${paper.authors.join(', ')} (${paper.year}). "${paper.title}". ${paper.journal}, ${paper.volume}. DOI: ${paper.doi}.`,
+          'LEMIGAS Scientific Repository: https://www.lemigas.esdm.go.id  |  Jl. Ciledug Raya Kav. 109, Cipulir, South Jakarta 12230.'
+        ]
+      : [
+          `Sitasi Resmi: ${paper.authors.join(', ')} (${paper.year}). "${paper.title}". ${paper.journal}, ${paper.volume}. DOI: ${paper.doi}.`,
+          'Portal Publikasi Ilmiah LEMIGAS: https://www.lemigas.esdm.go.id  |  Jl. Ciledug Raya Kav. 109, Cipulir, Jakarta Selatan 12230.'
+        ]
+  );
 
-  drawPageFooter(doc, `LEMIGAS Open Access Repository  |  DOI: ${paper.doi}`);
+  drawPageFooter(doc, `LEMIGAS Open Access Repository  |  DOI: ${paper.doi}`, lang);
   doc.save(`LEMIGAS_${paper.journal}_${paper.year}_${slugifyFileName(paper.title)}.pdf`);
 }
 
-export function downloadShuPdf(sample: SampleTracking): void {
+export function downloadShuPdf(sample: SampleTracking, lang: 'ID' | 'EN' = 'ID'): void {
   const doc = new jsPDF({ unit: 'mm', format: 'a4' });
   const pageWidth = doc.internal.pageSize.getWidth();
   const contentWidth = pageWidth - 28;
   const shuNo = sample.shuNumber || 'SHU-BBM/LEMIGAS/10/2026/0492';
+  const isEn = lang === 'EN';
 
   drawLemigasHeaderBanner(
     doc,
@@ -206,12 +260,17 @@ export function downloadShuPdf(sample: SampleTracking): void {
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(14);
   doc.setTextColor(15, 23, 42);
-  doc.text('SERTIFIKAT HASIL UJI (DIGITAL)', pageWidth / 2, y, { align: 'center' });
+  doc.text(
+    isEn ? 'CERTIFICATE OF ANALYSIS (DIGITAL SHU)' : 'SERTIFIKAT HASIL UJI (DIGITAL)',
+    pageWidth / 2,
+    y,
+    { align: 'center' }
+  );
   y += 6;
 
   doc.setFontSize(9.5);
   doc.setTextColor(146, 64, 14);
-  doc.text(`NOMOR: ${sanitizePdfText(shuNo)}`, pageWidth / 2, y, { align: 'center' });
+  doc.text(`${isEn ? 'NUMBER' : 'NOMOR'}: ${sanitizePdfText(shuNo)}`, pageWidth / 2, y, { align: 'center' });
   y += 8;
 
   // Metadata Box
@@ -222,10 +281,10 @@ export function downloadShuPdf(sample: SampleTracking): void {
   doc.setFontSize(8.5);
   doc.setTextColor(100, 116, 139);
   doc.setFont('helvetica', 'normal');
-  doc.text('Nama Pemohon / Pelanggan:', 18, y + 6);
-  doc.text('Nomor Kode Contoh:', 112, y + 6);
-  doc.text('Deskripsi Contoh:', 18, y + 16);
-  doc.text('Tanggal Penerimaan PILT:', 112, y + 16);
+  doc.text(isEn ? 'Applicant / Client:' : 'Nama Pemohon / Pelanggan:', 18, y + 6);
+  doc.text(isEn ? 'Sample Code:' : 'Nomor Kode Contoh:', 112, y + 6);
+  doc.text(isEn ? 'Sample Description:' : 'Deskripsi Contoh:', 18, y + 16);
+  doc.text(isEn ? 'Date Received at PILT:' : 'Tanggal Penerimaan PILT:', 112, y + 16);
 
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(15, 23, 42);
@@ -242,7 +301,7 @@ export function downloadShuPdf(sample: SampleTracking): void {
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(9.5);
   doc.setTextColor(15, 23, 42);
-  doc.text('HASIL PENGUJIAN LABORATORIUM:', 14, y);
+  doc.text(isEn ? 'LABORATORY TEST RESULTS:' : 'HASIL PENGUJIAN LABORATORIUM:', 14, y);
   y += 4;
 
   // Table header
@@ -253,10 +312,10 @@ export function downloadShuPdf(sample: SampleTracking): void {
   doc.setFontSize(8);
   doc.setTextColor(255, 225, 0);
   doc.text('No', colX[0] + 2, y + 5.2);
-  doc.text('Parameter Uji', colX[1] + 2, y + 5.2);
-  doc.text('Metode', colX[2] + 2, y + 5.2);
-  doc.text('Spesifikasi', colX[3] + 2, y + 5.2);
-  doc.text('Hasil Uji', colX[5] - 2, y + 5.2, { align: 'right' });
+  doc.text(isEn ? 'Test Parameter' : 'Parameter Uji', colX[1] + 2, y + 5.2);
+  doc.text(isEn ? 'Method' : 'Metode', colX[2] + 2, y + 5.2);
+  doc.text(isEn ? 'Specification' : 'Spesifikasi', colX[3] + 2, y + 5.2);
+  doc.text(isEn ? 'Test Result' : 'Hasil Uji', colX[5] - 2, y + 5.2, { align: 'right' });
   y += 8;
 
   sample.parameters.forEach((param, idx) => {
@@ -300,8 +359,13 @@ export function downloadShuPdf(sample: SampleTracking): void {
   // Notes Box
   const noteText =
     sample.notes ||
-    'Hasil pengujian hanya berlaku untuk contoh yang diuji di laboratorium LEMIGAS sesuai permohonan tertulis pelanggan.';
-  const noteLines = doc.splitTextToSize(`Catatan Teknis: ${sanitizePdfText(noteText)}`, contentWidth - 8);
+    (isEn
+      ? 'Test results apply solely to the specific sample tested at LEMIGAS laboratories per written client request.'
+      : 'Hasil pengujian hanya berlaku untuk contoh yang diuji di laboratorium LEMIGAS sesuai permohonan tertulis pelanggan.');
+  const noteLines = doc.splitTextToSize(
+    `${isEn ? 'Technical Notes' : 'Catatan Teknis'}: ${sanitizePdfText(noteText)}`,
+    contentWidth - 8
+  );
   const noteBoxH = noteLines.length * 4.5 + 10;
 
   doc.setFillColor(254, 252, 232);
@@ -311,7 +375,13 @@ export function downloadShuPdf(sample: SampleTracking): void {
   doc.setFontSize(8);
   doc.setTextColor(51, 65, 85);
   doc.text(noteLines, 18, y + 5.5);
-  doc.text('* Sertifikat ini sah secara elektronik dan ditandatangani tersertifikasi BSrE.', 18, y + noteBoxH - 3);
+  doc.text(
+    isEn
+      ? '* This certificate is legally valid and digitally signed via BSrE / BSSN certification.'
+      : '* Sertifikat ini sah secara elektronik dan ditandatangani tersertifikasi BSrE.',
+    18,
+    y + noteBoxH - 3
+  );
 
   y += noteBoxH + 10;
 
@@ -324,19 +394,23 @@ export function downloadShuPdf(sample: SampleTracking): void {
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8.5);
   doc.setTextColor(146, 64, 14);
-  doc.text('TERVERIFIKASI DIGITAL (BSrE / BSSN)', 14, y + 4);
+  doc.text(isEn ? 'DIGITALLY VERIFIED (BSrE / BSSN)' : 'TERVERIFIKASI DIGITAL (BSrE / BSSN)', 14, y + 4);
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8);
   doc.setTextColor(100, 116, 139);
-  doc.text(`Validasi dokumen: www.lemigas.esdm.go.id`, 14, y + 9.5);
+  doc.text(`${isEn ? 'Document validation' : 'Validasi dokumen'}: www.lemigas.esdm.go.id`, 14, y + 9.5);
 
   doc.text(`Jakarta, ${sanitizePdfText(sample.estimatedCompletionDate)}`, pageWidth - 14, y, { align: 'right' });
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(15, 23, 42);
-  doc.text('Manajer Teknis Laboratorium LEMIGAS', pageWidth - 14, y + 5, { align: 'right' });
+  doc.text(isEn ? 'Technical Manager, LEMIGAS Laboratory' : 'Manajer Teknis Laboratorium LEMIGAS', pageWidth - 14, y + 5, {
+    align: 'right'
+  });
   doc.setFont('helvetica', 'italic');
   doc.setTextColor(146, 64, 14);
-  doc.text('[Ditandatangani secara elektronik]', pageWidth - 14, y + 14, { align: 'right' });
+  doc.text(isEn ? '[Digitally signed]' : '[Ditandatangani secara elektronik]', pageWidth - 14, y + 14, {
+    align: 'right'
+  });
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(15, 23, 42);
   doc.text('Dr. Ir. Hendra Wardhana, M.Si.', pageWidth - 14, y + 22, { align: 'right' });
@@ -345,7 +419,11 @@ export function downloadShuPdf(sample: SampleTracking): void {
   doc.setTextColor(100, 116, 139);
   doc.text('NIP. 19740815 199903 1 002', pageWidth - 14, y + 26.5, { align: 'right' });
 
-  drawPageFooter(doc, `Sertifikat Hasil Uji Resmi BLU LEMIGAS  |  ${shuNo}  |  KAN LP-001-IDN`);
+  drawPageFooter(
+    doc,
+    `${isEn ? 'Official Certificate of Analysis BLU LEMIGAS' : 'Sertifikat Hasil Uji Resmi BLU LEMIGAS'}  |  ${shuNo}  |  KAN LP-001-IDN`,
+    lang
+  );
   doc.save(`SHU_${slugifyFileName(sample.sampleCode)}.pdf`);
 }
 
@@ -354,15 +432,19 @@ export function downloadQuotationPdf(
   sampleQuantity: number,
   baseSubtotal: number,
   totalAmount: number,
-  maxDays: number
+  maxDays: number,
+  lang: 'ID' | 'EN' = 'ID'
 ): void {
   const doc = new jsPDF({ unit: 'mm', format: 'a4' });
   const pageWidth = doc.internal.pageSize.getWidth();
   const contentWidth = pageWidth - 28;
+  const isEn = lang === 'EN';
 
   drawLemigasHeaderBanner(
     doc,
-    'Pusat Informasi Layanan Terpadu (PILT)  |  Telp: (021) 7394422  |  WA: +62 811-6344-422'
+    isEn
+      ? 'Integrated Service Information Center (PILT)  |  Tel: (021) 7394422  |  WA: +62 811-6344-422'
+      : 'Pusat Informasi Layanan Terpadu (PILT)  |  Telp: (021) 7394422  |  WA: +62 811-6344-422'
   );
 
   let y = 39;
@@ -370,14 +452,21 @@ export function downloadQuotationPdf(
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(13.5);
   doc.setTextColor(15, 23, 42);
-  doc.text('RINCIAN ESTIMASI BIAYA PENGUJIAN LABORATORIUM', pageWidth / 2, y, { align: 'center' });
+  doc.text(
+    isEn ? 'LABORATORY TESTING FEE ESTIMATION SUMMARY' : 'RINCIAN ESTIMASI BIAYA PENGUJIAN LABORATORIUM',
+    pageWidth / 2,
+    y,
+    { align: 'center' }
+  );
   y += 5.5;
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8.5);
   doc.setTextColor(71, 85, 105);
   doc.text(
-    'Dokumen Simulasi Tarif BLU-SIM/2026/088  |  Mengacu pada PMK No. 171/PMK.05/2018',
+    isEn
+      ? 'Tariff Simulation Document BLU-SIM/2026/088  |  Under PMK No. 171/PMK.05/2018'
+      : 'Dokumen Simulasi Tarif BLU-SIM/2026/088  |  Mengacu pada PMK No. 171/PMK.05/2018',
     pageWidth / 2,
     y,
     { align: 'center' }
@@ -391,13 +480,28 @@ export function downloadQuotationPdf(
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8.5);
   doc.setTextColor(15, 23, 42);
-  doc.text(`Jumlah Parameter: ${selectedObjects.length}`, 18, y + 6);
-  doc.text(`Jumlah Sampel: ${sampleQuantity} Contoh`, 78, y + 6);
-  doc.text(`Estimasi Selesai: ${maxDays} Hari Kerja`, 136, y + 6);
+  doc.text(`${isEn ? 'Parameters' : 'Jumlah Parameter'}: ${selectedObjects.length}`, 18, y + 6);
+  doc.text(
+    `${isEn ? 'Samples' : 'Jumlah Sampel'}: ${sampleQuantity} ${isEn ? 'Sample(s)' : 'Contoh'}`,
+    78,
+    y + 6
+  );
+  doc.text(
+    `${isEn ? 'Est. Lead Time' : 'Estimasi Selesai'}: ${maxDays} ${isEn ? 'Working Days' : 'Hari Kerja'}`,
+    136,
+    y + 6
+  );
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(7.8);
   doc.setTextColor(71, 85, 105);
-  doc.text(`Tanggal Terbit Simulasi: ${new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}`, 18, y + 11.2);
+  doc.text(
+    `${isEn ? 'Issued Date' : 'Tanggal Terbit Simulasi'}: ${new Date().toLocaleDateString(
+      isEn ? 'en-US' : 'id-ID',
+      { day: 'numeric', month: 'long', year: 'numeric' }
+    )}`,
+    18,
+    y + 11.2
+  );
   y += 20;
 
   // Table header
@@ -408,10 +512,10 @@ export function downloadQuotationPdf(
   doc.setFontSize(8);
   doc.setTextColor(255, 225, 0);
   doc.text('No', colX[0] + 2, y + 5.2);
-  doc.text('Parameter Pengujian', colX[1] + 2, y + 5.2);
-  doc.text('Metode Uji', colX[2] + 2, y + 5.2);
-  doc.text('Tarif Satuan', colX[4] - 2, y + 5.2, { align: 'right' });
-  doc.text('Waktu', colX[5] - 2, y + 5.2, { align: 'right' });
+  doc.text(isEn ? 'Test Parameter' : 'Parameter Pengujian', colX[1] + 2, y + 5.2);
+  doc.text(isEn ? 'Test Method' : 'Metode Uji', colX[2] + 2, y + 5.2);
+  doc.text(isEn ? 'Unit Tariff' : 'Tarif Satuan', colX[4] - 2, y + 5.2, { align: 'right' });
+  doc.text(isEn ? 'Lead Time' : 'Waktu', colX[5] - 2, y + 5.2, { align: 'right' });
   y += 8;
 
   selectedObjects.forEach((item, idx) => {
@@ -445,7 +549,7 @@ export function downloadQuotationPdf(
     doc.text(sanitizePdfText(formatRupiah(item.price)), colX[4] - 2, y + 5, { align: 'right' });
 
     doc.setFont('helvetica', 'normal');
-    doc.text(`${item.durationDays} Hari`, colX[5] - 2, y + 5, { align: 'right' });
+    doc.text(`${item.durationDays} ${isEn ? 'Days' : 'Hari'}`, colX[5] - 2, y + 5, { align: 'right' });
 
     y += rowH;
   });
@@ -457,12 +561,16 @@ export function downloadQuotationPdf(
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8.5);
   doc.setTextColor(51, 65, 85);
-  doc.text('Subtotal Per Sampel', 18, y + 5.5);
+  doc.text(isEn ? 'Subtotal Per Sample' : 'Subtotal Per Sampel', 18, y + 5.5);
   doc.text(sanitizePdfText(formatRupiah(baseSubtotal)), pageWidth - 18, y + 5.5, { align: 'right' });
 
   doc.setTextColor(146, 64, 14);
   doc.setFontSize(9.5);
-  doc.text(`Total Estimasi (${sampleQuantity} Sampel)`, 18, y + 12.2);
+  doc.text(
+    isEn ? `Total Estimate (${sampleQuantity} Sample(s))` : `Total Estimasi (${sampleQuantity} Sampel)`,
+    18,
+    y + 12.2
+  );
   doc.text(sanitizePdfText(formatRupiah(totalAmount)), pageWidth - 18, y + 12.2, { align: 'right' });
   y += 24;
 
@@ -470,12 +578,24 @@ export function downloadQuotationPdf(
   doc.setFontSize(8);
   doc.setTextColor(71, 85, 105);
   doc.text(
-    'Catatan: Pembayaran PNBP resmi menggunakan kode billing SIMPONI Kementerian Keuangan. Hubungi WA +62 811-6344-422 untuk pendaftaran PILT.',
+    isEn
+      ? 'Note: Official PNBP payments use Ministry of Finance SIMPONI billing codes. Contact WA +62 811-6344-422 for PILT sample registration.'
+      : 'Catatan: Pembayaran PNBP resmi menggunakan kode billing SIMPONI Kementerian Keuangan. Hubungi WA +62 811-6344-422 untuk pendaftaran PILT.',
     14,
     y,
     { maxWidth: contentWidth }
   );
 
-  drawPageFooter(doc, 'Simulasi Tarif BLU LEMIGAS (PMK 171/PMK.05/2018)  |  www.lemigas.esdm.go.id');
-  doc.save(`Estimasi_Tarif_BLU_LEMIGAS_${sampleQuantity}_Sampel.pdf`);
+  drawPageFooter(
+    doc,
+    isEn
+      ? 'BLU LEMIGAS Tariff Simulation (PMK 171/PMK.05/2018)  |  www.lemigas.esdm.go.id'
+      : 'Simulasi Tarif BLU LEMIGAS (PMK 171/PMK.05/2018)  |  www.lemigas.esdm.go.id',
+    lang
+  );
+  doc.save(
+    isEn
+      ? `BLU_LEMIGAS_Fee_Estimate_${sampleQuantity}_Samples.pdf`
+      : `Estimasi_Tarif_BLU_LEMIGAS_${sampleQuantity}_Sampel.pdf`
+  );
 }
