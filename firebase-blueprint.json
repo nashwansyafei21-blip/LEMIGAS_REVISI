@@ -1,0 +1,355 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Non-PII public profile record for an authenticated LEMIGAS portal user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID matching the document ID."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Display name shown in the portal account chip."
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Optional avatar URL from Google Auth."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["user"],
+          "description": "Default role assigned on signup; cannot be self-elevated."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was last updated."
+        }
+      },
+      "required": ["uid", "displayName", "role", "createdAt", "updatedAt"]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "Strictly isolated PII document storing the user's email address.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 120,
+          "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "updatedAt"]
+    },
+    "SampleTracking": {
+      "title": "SampleTracking",
+      "description": "Non-PII PILT laboratory sample tracking record and test parameter workflow.",
+      "type": "object",
+      "properties": {
+        "sampleCode": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 40,
+          "pattern": "^LMG-[A-Z0-9\\-]+$",
+          "description": "Unique PILT registration code matching document ID."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the applicant who registered the sample."
+        },
+        "customerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "description": "Company or institution name."
+        },
+        "sampleType": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160,
+          "description": "Commodity and sample identifier."
+        },
+        "submissionDate": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40,
+          "description": "Formatted submission date string."
+        },
+        "estimatedCompletionDate": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40,
+          "description": "Formatted estimated SHU completion date string."
+        },
+        "currentStep": {
+          "type": "integer",
+          "description": "Workflow stage from 1 to 5."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Penerimaan", "Kaji Ulang", "Pengujian", "Validasi SHU", "Selesai"]
+        },
+        "progressPercent": {
+          "type": "integer",
+          "description": "Overall completion percentage from 0 to 100."
+        },
+        "parameters": {
+          "type": "array",
+          "description": "Bounded list (1-20) of registered test parameter objects."
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Optional technical note."
+        },
+        "shuNumber": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "Optional issued certificate number."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "sampleCode",
+        "ownerId",
+        "customerName",
+        "sampleType",
+        "submissionDate",
+        "estimatedCompletionDate",
+        "currentStep",
+        "status",
+        "progressPercent",
+        "parameters",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SamplePrivateContact": {
+      "title": "SamplePrivateContact",
+      "description": "Isolated PII subcollection document holding applicant PIC email and phone number.",
+      "type": "object",
+      "properties": {
+        "sampleCode": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 40,
+          "pattern": "^LMG-[A-Z0-9\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Optional PIC email address."
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 30,
+          "description": "Optional PIC phone or WhatsApp number."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["sampleCode", "ownerId", "createdAt", "updatedAt"]
+    },
+    "ConsultationMessage": {
+      "title": "ConsultationMessage",
+      "description": "PPID / PILT public consultation or technical inquiry submission containing sender PII.",
+      "type": "object",
+      "properties": {
+        "messageId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 120,
+          "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
+        },
+        "message": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 1500
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Baru", "Diproses", "Selesai"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["messageId", "ownerId", "name", "email", "message", "status", "createdAt", "updatedAt"]
+    },
+    "Quotation": {
+      "title": "Quotation",
+      "description": "Saved BLU tariff calculation estimate created by a signed-in user.",
+      "type": "object",
+      "properties": {
+        "quotationId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "referenceCode": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 40,
+          "pattern": "^[A-Z0-9/\\-]+$"
+        },
+        "parameterIds": {
+          "type": "array",
+          "description": "Bounded list (1-30) of BLU tariff parameter ID strings."
+        },
+        "sampleQuantity": {
+          "type": "integer"
+        },
+        "subtotalPerSample": {
+          "type": "number"
+        },
+        "totalAmount": {
+          "type": "number"
+        },
+        "estimatedDays": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "quotationId",
+        "ownerId",
+        "referenceCode",
+        "parameterIds",
+        "sampleQuantity",
+        "subtotalPerSample",
+        "totalAmount",
+        "estimatedDays",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminMarker": {
+      "title": "AdminMarker",
+      "description": "Trusted database document marking an administrator UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        }
+      },
+      "required": ["uid"]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminMarker" },
+      "description": "Read-only admin registry managed out-of-band."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Non-PII profile document owned by the signed-in user."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateInfo" },
+      "description": "Isolated PII subcollection (docId = 'info') for user email."
+    },
+    "/samples/{sampleCode}": {
+      "schema": { "$ref": "#/entities/SampleTracking" },
+      "description": "PILT sample testing tracking records (no PII)."
+    },
+    "/samples/{sampleCode}/private/{docId}": {
+      "schema": { "$ref": "#/entities/SamplePrivateContact" },
+      "description": "Isolated PII subcollection (docId = 'contact') for sample PIC email and phone."
+    },
+    "/consultationMessages/{messageId}": {
+      "schema": { "$ref": "#/entities/ConsultationMessage" },
+      "description": "PPID/PILT consultation and complaint submissions (owner or admin read only)."
+    },
+    "/quotations/{quotationId}": {
+      "schema": { "$ref": "#/entities/Quotation" },
+      "description": "Saved BLU PMK 171/2018 testing tariff simulations."
+    }
+  }
+}

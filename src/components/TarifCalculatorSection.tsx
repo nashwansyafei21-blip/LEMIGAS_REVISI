@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { 
   Calculator, 
   Check, 
@@ -12,6 +12,7 @@ import {
   Plus, 
   Printer, 
   RotateCcw, 
+  Save,
   Search, 
   ShieldAlert, 
   Sliders, 
@@ -21,8 +22,15 @@ import {
 import { TARIFF_PARAMETERS } from '../data/lemigasData';
 import { TARIFF_PARAMETERS_EN } from '../data/lemigasDataEn';
 import { useLanguage } from '../context/LanguageContext';
+import { useAuth } from '../context/AuthContext';
 import { TestParameter } from '../types';
 import { downloadQuotationPdf } from '../utils/pdfGenerator';
+import {
+  SavedQuotation,
+  deleteQuotation,
+  fetchUserQuotations,
+  saveQuotation,
+} from '../utils/firestoreService';
 
 interface TarifCalculatorSectionProps {
   onOpenSampleTracker?: () => void;
@@ -36,11 +44,73 @@ export const TarifCalculatorSection: React.FC<TarifCalculatorSectionProps> = ({
   const isEn = lang === 'EN';
   const tariffsSource = isEn ? TARIFF_PARAMETERS_EN : TARIFF_PARAMETERS;
 
+  const { user, authReady, isAdmin, signInWithGoogle } = useAuth();
+
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [searchParam, setSearchParam] = useState('');
   const [selectedParams, setSelectedParams] = useState<string[]>(['bbm-01', 'bbm-04', 'bbm-05']);
   const [sampleQuantity, setSampleQuantity] = useState<number>(1);
   const [showQuotationModal, setShowQuotationModal] = useState(false);
+  const [savedQuotations, setSavedQuotations] = useState<SavedQuotation[]>([]);
+  const [savingQuote, setSavingQuote] = useState(false);
+  const [quoteNotice, setQuoteNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!authReady || !user) {
+      setSavedQuotations([]);
+      return;
+    }
+    let active = true;
+    fetchUserQuotations(user.uid, isAdmin)
+      .then((list) => {
+        if (active) setSavedQuotations(list);
+      })
+      .catch((err) => {
+        console.error('Failed to load quotations:', err);
+      });
+    return () => {
+      active = false;
+    };
+  }, [authReady, user, isAdmin]);
+
+  const handleSaveQuotation = async () => {
+    if (selectedObjects.length === 0) return;
+    if (!user) {
+      await signInWithGoogle();
+      return;
+    }
+    setSavingQuote(true);
+    setQuoteNotice(null);
+    try {
+      const saved = await saveQuotation({
+        parameterIds: selectedParams,
+        sampleQuantity,
+        subtotalPerSample: baseSubtotal,
+        totalAmount,
+        estimatedDays: maxDays,
+      });
+      setSavedQuotations((prev) => [saved, ...prev]);
+      setQuoteNotice(
+        isEn
+          ? `Saved as ${saved.referenceCode}`
+          : `Tersimpan: ${saved.referenceCode}`
+      );
+      setTimeout(() => setQuoteNotice(null), 3000);
+    } catch (err) {
+      console.error('Failed to save quotation:', err);
+    } finally {
+      setSavingQuote(false);
+    }
+  };
+
+  const handleDeleteQuotation = async (quotationId: string) => {
+    try {
+      await deleteQuotation(quotationId);
+      setSavedQuotations((prev) => prev.filter((q) => q.quotationId !== quotationId));
+    } catch (err) {
+      console.error('Failed to delete quotation:', err);
+    }
+  };
 
   const formatRupiah = (number: number) => {
     return new Intl.NumberFormat('id-ID', {
@@ -348,6 +418,27 @@ export const TarifCalculatorSection: React.FC<TarifCalculatorSectionProps> = ({
                   <span>{isEn ? 'Preview / Print Quotation' : 'Pratinjau / Cetak Penawaran'}</span>
                 </button>
 
+                <button
+                  onClick={() => void handleSaveQuotation()}
+                  disabled={selectedObjects.length === 0 || savingQuote}
+                  className="w-full py-2.5 bg-neutral-800 hover:bg-neutral-700 disabled:opacity-50 disabled:pointer-events-none text-white font-bold text-xs rounded-xl border border-neutral-700 transition-all flex items-center justify-center space-x-1.5 cursor-pointer"
+                >
+                  <Save className="w-4 h-4 text-[#FFE100]" />
+                  <span>
+                    {savingQuote
+                      ? isEn ? 'Saving...' : 'Menyimpan...'
+                      : user
+                        ? isEn ? 'Save Estimate to Account' : 'Simpan Estimasi'
+                        : isEn ? 'Sign In to Save Estimate' : 'Masuk untuk Simpan Estimasi'}
+                  </span>
+                </button>
+
+                {quoteNotice && (
+                  <p className="text-[11px] text-[#FFE100] text-center font-semibold">
+                    {quoteNotice}
+                  </p>
+                )}
+
                 {onOpenSampleTracker && (
                   <button
                     onClick={onOpenSampleTracker}
@@ -358,6 +449,46 @@ export const TarifCalculatorSection: React.FC<TarifCalculatorSectionProps> = ({
                 )}
               </div>
             </div>
+
+            {savedQuotations.length > 0 && (
+              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
+                <h4 className="text-xs font-extrabold text-neutral-900 uppercase tracking-wide">
+                  {isEn ? 'Saved Estimates' : 'Estimasi Tersimpan'} ({savedQuotations.length})
+                </h4>
+                <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
+                  {savedQuotations.map((q) => (
+                    <div
+                      key={q.quotationId}
+                      className="p-2.5 rounded-xl bg-white border border-slate-200 flex items-center justify-between gap-2 text-[11px]"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedParams(q.parameterIds);
+                          setSampleQuantity(q.sampleQuantity);
+                        }}
+                        className="text-left min-w-0 flex-1 hover:text-amber-800 cursor-pointer"
+                      >
+                        <div className="font-mono font-bold text-slate-900 truncate">
+                          {q.referenceCode}
+                        </div>
+                        <div className="text-slate-500">
+                          {formatRupiah(q.totalAmount)} • {q.sampleQuantity} {isEn ? 'sample(s)' : 'sampel'}
+                        </div>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleDeleteQuotation(q.quotationId)}
+                        aria-label={isEn ? 'Delete saved estimate' : 'Hapus estimasi'}
+                        className="p-1.5 text-slate-400 hover:text-red-600 cursor-pointer shrink-0"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {/* Note box */}
             <div className="p-3.5 rounded-xl bg-amber-50/60 border border-amber-200 text-[11px] text-slate-700 space-y-1">

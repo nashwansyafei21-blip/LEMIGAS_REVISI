@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { 
   AlertTriangle, 
   ChevronDown, 
@@ -17,6 +17,12 @@ import {
 import { FAQ_LIST, LEMIGAS_INFO } from '../data/lemigasData';
 import { FAQ_LIST_EN, LEMIGAS_INFO_EN } from '../data/lemigasDataEn';
 import { useLanguage } from '../context/LanguageContext';
+import { useAuth } from '../context/AuthContext';
+import {
+  SavedConsultationMessage,
+  fetchUserMessages,
+  submitConsultationMessage,
+} from '../utils/firestoreService';
 
 export const PpidSection: React.FC = () => {
   const { lang } = useLanguage();
@@ -24,25 +30,78 @@ export const PpidSection: React.FC = () => {
   const faqSource = isEn ? FAQ_LIST_EN : FAQ_LIST;
   const infoData = isEn ? LEMIGAS_INFO_EN : LEMIGAS_INFO;
 
+  const { user, authReady, isAdmin, signInWithGoogle, signingIn } = useAuth();
+
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
   const [feedbackName, setFeedbackName] = useState('');
   const [feedbackEmail, setFeedbackEmail] = useState('');
   const [feedbackMsg, setFeedbackMsg] = useState('');
   const [feedbackSubmitted, setFeedbackSubmitted] = useState(false);
+  const [feedbackError, setFeedbackError] = useState<string | null>(null);
+  const [submittingMsg, setSubmittingMsg] = useState(false);
+  const [savedMessages, setSavedMessages] = useState<SavedConsultationMessage[]>([]);
+
+  useEffect(() => {
+    if (!authReady || !user) {
+      setSavedMessages([]);
+      return;
+    }
+    let active = true;
+    fetchUserMessages(user.uid, isAdmin)
+      .then((list) => {
+        if (active) setSavedMessages(list);
+      })
+      .catch((err) => {
+        console.error('Failed to load messages:', err);
+      });
+    return () => {
+      active = false;
+    };
+  }, [authReady, user, isAdmin]);
 
   const toggleFaq = (index: number) => {
     setOpenFaqIndex(openFaqIndex === index ? null : index);
   };
 
-  const handleFeedbackSubmit = (e: React.FormEvent) => {
+  const handleFeedbackSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setFeedbackSubmitted(true);
-    setTimeout(() => {
-      setFeedbackSubmitted(false);
-      setFeedbackName('');
-      setFeedbackEmail('');
-      setFeedbackMsg('');
-    }, 4000);
+    if (!user) {
+      setFeedbackError(
+        isEn
+          ? 'Please sign in with Google before sending your message.'
+          : 'Silakan masuk dengan Google terlebih dahulu sebelum mengirim pesan.'
+      );
+      return;
+    }
+
+    setFeedbackError(null);
+    setSubmittingMsg(true);
+    try {
+      const saved = await submitConsultationMessage({
+        name: feedbackName,
+        email: feedbackEmail,
+        message: feedbackMsg,
+      });
+      setSavedMessages((prev) => [saved, ...prev]);
+      setFeedbackSubmitted(true);
+      setTimeout(() => {
+        setFeedbackSubmitted(false);
+        setFeedbackName('');
+        setFeedbackEmail('');
+        setFeedbackMsg('');
+      }, 3500);
+    } catch (err) {
+      const code = err instanceof Error ? err.message : '';
+      if (code === 'INVALID_EMAIL') {
+        setFeedbackError(isEn ? 'Please enter a valid email address.' : 'Masukkan alamat email yang valid.');
+      } else if (code === 'MESSAGE_TOO_SHORT') {
+        setFeedbackError(isEn ? 'Message must be at least 5 characters.' : 'Pesan minimal 5 karakter.');
+      } else {
+        setFeedbackError(isEn ? 'Failed to send message. Please try again.' : 'Gagal mengirim pesan. Silakan coba lagi.');
+      }
+    } finally {
+      setSubmittingMsg(false);
+    }
   };
 
   return (
@@ -271,7 +330,31 @@ export const PpidSection: React.FC = () => {
                 </p>
               </div>
             ) : (
-              <form onSubmit={handleFeedbackSubmit} className="space-y-4">
+              <form onSubmit={(e) => void handleFeedbackSubmit(e)} className="space-y-4">
+                {!user && (
+                  <div className="p-3 rounded-lg bg-white border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <span className="text-[11px] text-slate-700">
+                      {isEn
+                        ? 'Sign in with Google to submit and track your consultation messages.'
+                        : 'Masuk dengan Google untuk mengirim dan melacak riwayat pesan Anda.'}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={signingIn}
+                      onClick={() => void signInWithGoogle()}
+                      className="px-3 py-1.5 rounded-lg bg-neutral-900 hover:bg-neutral-800 text-[#FFE100] text-[11px] font-bold shrink-0 cursor-pointer"
+                    >
+                      {isEn ? 'Sign In with Google' : 'Masuk dengan Google'}
+                    </button>
+                  </div>
+                )}
+
+                {feedbackError && (
+                  <div className="p-2.5 rounded-lg bg-red-50 border border-red-200 text-red-800 text-[11px]">
+                    {feedbackError}
+                  </div>
+                )}
+
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1">
@@ -280,6 +363,7 @@ export const PpidSection: React.FC = () => {
                     <input
                       type="text"
                       required
+                      maxLength={120}
                       value={feedbackName}
                       onChange={(e) => setFeedbackName(e.target.value)}
                       placeholder={isEn ? 'Your Name or Company' : 'Nama Anda atau Perusahaan'}
@@ -294,6 +378,7 @@ export const PpidSection: React.FC = () => {
                     <input
                       type="email"
                       required
+                      maxLength={120}
                       value={feedbackEmail}
                       onChange={(e) => setFeedbackEmail(e.target.value)}
                       placeholder={isEn ? 'name@company.com' : 'nama@email.com'}
@@ -309,6 +394,7 @@ export const PpidSection: React.FC = () => {
                   <textarea
                     rows={4}
                     required
+                    maxLength={1500}
                     value={feedbackMsg}
                     onChange={(e) => setFeedbackMsg(e.target.value)}
                     placeholder={
@@ -322,12 +408,41 @@ export const PpidSection: React.FC = () => {
 
                 <button
                   type="submit"
-                  className="px-6 py-2.5 rounded-xl bg-[#FFE100] hover:bg-amber-400 text-neutral-950 font-bold text-xs shadow-md transition-colors flex items-center space-x-2"
+                  disabled={submittingMsg || !user}
+                  className="px-6 py-2.5 rounded-xl bg-[#FFE100] hover:bg-amber-400 disabled:opacity-50 text-neutral-950 font-bold text-xs shadow-md transition-colors flex items-center space-x-2 cursor-pointer"
                 >
                   <Send className="w-3.5 h-3.5" />
-                  <span>{isEn ? 'Send Message to PILT' : 'Kirim Pesan ke PILT'}</span>
+                  <span>
+                    {submittingMsg
+                      ? isEn ? 'Sending...' : 'Mengirim...'
+                      : isEn ? 'Send Message to PILT' : 'Kirim Pesan ke PILT'}
+                  </span>
                 </button>
               </form>
+            )}
+
+            {savedMessages.length > 0 && (
+              <div className="mt-6 pt-5 border-t border-slate-200 space-y-2.5">
+                <h5 className="text-xs font-extrabold text-neutral-900 uppercase tracking-wide">
+                  {isEn ? 'Submitted Consultation History' : 'Riwayat Pesan Terkirim'} ({savedMessages.length})
+                </h5>
+                <div className="space-y-2 max-h-52 overflow-y-auto pr-1">
+                  {savedMessages.map((msg) => (
+                    <div
+                      key={msg.messageId}
+                      className="p-3 bg-white rounded-xl border border-slate-200 text-xs space-y-1"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-bold text-slate-900 truncate">{msg.name}</span>
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-900 shrink-0">
+                          {msg.status}
+                        </span>
+                      </div>
+                      <p className="text-slate-600 line-clamp-2">{msg.message}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
             )}
           </div>
         </div>

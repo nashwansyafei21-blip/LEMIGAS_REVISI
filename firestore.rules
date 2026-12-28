@@ -1,0 +1,382 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Global Default-Deny Catch-All
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ------------------------------------------------------------------
+    // Reusable Security Primitives
+    // ------------------------------------------------------------------
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == '2410501125@mahasiswa.upnvj.ac.id' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidId(id) {
+      return id is string &&
+        id.size() >= 1 &&
+        id.size() <= 128 &&
+        id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidSampleCode(code) {
+      return code is string &&
+        code.size() >= 6 &&
+        code.size() <= 40 &&
+        code.matches('^LMG-[A-Z0-9\\-]+$');
+    }
+
+    function isValidEmail(email) {
+      return email is string &&
+        email.size() >= 5 &&
+        email.size() <= 120 &&
+        email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$');
+    }
+
+    // ------------------------------------------------------------------
+    // Validation Blueprints (No existing() / diff() inside helpers)
+    // ------------------------------------------------------------------
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'role', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'displayName', 'photoURL', 'role', 'createdAt', 'updatedAt']) &&
+        data.uid is string && data.uid == userId && isValidId(data.uid) &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+        (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500)) &&
+        data.role is string && data.role == 'user' &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidUserPrivateInfo(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'updatedAt']) &&
+        data.uid is string && data.uid == userId && isValidId(data.uid) &&
+        isValidEmail(data.email) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSample(data, sampleCode) {
+      return data.keys().hasAll([
+          'sampleCode', 'ownerId', 'customerName', 'sampleType',
+          'submissionDate', 'estimatedCompletionDate', 'currentStep',
+          'status', 'progressPercent', 'parameters', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'sampleCode', 'ownerId', 'customerName', 'sampleType',
+          'submissionDate', 'estimatedCompletionDate', 'currentStep',
+          'status', 'progressPercent', 'parameters', 'notes', 'shuNumber',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.sampleCode is string && data.sampleCode == sampleCode && isValidSampleCode(data.sampleCode) &&
+        data.ownerId is string && isValidId(data.ownerId) &&
+        data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 120 &&
+        data.sampleType is string && data.sampleType.size() >= 2 && data.sampleType.size() <= 160 &&
+        data.submissionDate is string && data.submissionDate.size() >= 2 && data.submissionDate.size() <= 40 &&
+        data.estimatedCompletionDate is string && data.estimatedCompletionDate.size() >= 2 && data.estimatedCompletionDate.size() <= 40 &&
+        data.currentStep is int && data.currentStep >= 1 && data.currentStep <= 5 &&
+        data.status is string && data.status in ['Penerimaan', 'Kaji Ulang', 'Pengujian', 'Validasi SHU', 'Selesai'] &&
+        data.progressPercent is int && data.progressPercent >= 0 && data.progressPercent <= 100 &&
+        data.parameters is list && data.parameters.size() >= 1 && data.parameters.size() <= 20 &&
+        data.parameters[0] is map &&
+        (!('notes' in data) || (data.notes is string && data.notes.size() <= 500)) &&
+        (!('shuNumber' in data) || (data.shuNumber is string && data.shuNumber.size() <= 64)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSamplePrivateContact(data, sampleCode) {
+      return data.keys().hasAll(['sampleCode', 'ownerId', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['sampleCode', 'ownerId', 'email', 'phone', 'createdAt', 'updatedAt']) &&
+        data.sampleCode is string && data.sampleCode == sampleCode && isValidSampleCode(data.sampleCode) &&
+        data.ownerId is string && isValidId(data.ownerId) &&
+        (!('email' in data) || (data.email is string && data.email.size() <= 120)) &&
+        (!('phone' in data) || (data.phone is string && data.phone.size() <= 30)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidConsultationMessage(data, messageId) {
+      return data.keys().hasAll(['messageId', 'ownerId', 'name', 'email', 'message', 'status', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['messageId', 'ownerId', 'name', 'email', 'message', 'status', 'createdAt', 'updatedAt']) &&
+        data.messageId is string && data.messageId == messageId && isValidId(data.messageId) &&
+        data.ownerId is string && isValidId(data.ownerId) &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 120 &&
+        isValidEmail(data.email) &&
+        data.message is string && data.message.size() >= 5 && data.message.size() <= 1500 &&
+        data.status is string && data.status in ['Baru', 'Diproses', 'Selesai'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidQuotation(data, quotationId) {
+      return data.keys().hasAll([
+          'quotationId', 'ownerId', 'referenceCode', 'parameterIds',
+          'sampleQuantity', 'subtotalPerSample', 'totalAmount',
+          'estimatedDays', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'quotationId', 'ownerId', 'referenceCode', 'parameterIds',
+          'sampleQuantity', 'subtotalPerSample', 'totalAmount',
+          'estimatedDays', 'createdAt', 'updatedAt'
+        ]) &&
+        data.quotationId is string && data.quotationId == quotationId && isValidId(data.quotationId) &&
+        data.ownerId is string && isValidId(data.ownerId) &&
+        data.referenceCode is string && data.referenceCode.size() >= 4 && data.referenceCode.size() <= 40 &&
+        data.referenceCode.matches('^[A-Z0-9/\\-]+$') &&
+        data.parameterIds is list && data.parameterIds.size() >= 1 && data.parameterIds.size() <= 30 &&
+        data.parameterIds[0] is string &&
+        data.sampleQuantity is int && data.sampleQuantity >= 1 && data.sampleQuantity <= 500 &&
+        (data.subtotalPerSample is int || data.subtotalPerSample is float) && data.subtotalPerSample >= 0 && data.subtotalPerSample <= 10000000000 &&
+        (data.totalAmount is int || data.totalAmount is float) && data.totalAmount >= 0 && data.totalAmount <= 500000000000 &&
+        data.estimatedDays is int && data.estimatedDays >= 0 && data.estimatedDays <= 180 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // ------------------------------------------------------------------
+    // /admins/{uid} — Out-of-band managed admin marker
+    // ------------------------------------------------------------------
+    match /admins/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && isOwner(uid);
+      allow list, create, update, delete: if false;
+    }
+
+    // ------------------------------------------------------------------
+    // /users/{userId} — Non-PII Profile + Isolated Private Subcollection
+    // ------------------------------------------------------------------
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().uid == request.auth.uid &&
+        incoming().role == 'user' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        isOwner(userId) &&
+        incoming().uid == existing().uid &&
+        incoming().role == existing().role &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'updatedAt']);
+
+      allow delete: if false;
+
+      match /private/{docId} {
+        allow get: if isSignedIn() && isValidId(userId) && docId == 'info' && (isOwner(userId) || isAdmin());
+        allow list: if false;
+
+        allow create: if isVerifiedUser() &&
+          isValidId(userId) &&
+          docId == 'info' &&
+          isValidUserPrivateInfo(incoming(), userId) &&
+          incoming().uid == request.auth.uid &&
+          incoming().updatedAt == request.time &&
+          existsAfter(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if isVerifiedUser() &&
+          isValidId(userId) &&
+          docId == 'info' &&
+          isValidUserPrivateInfo(incoming(), userId) &&
+          isOwner(userId) &&
+          incoming().uid == existing().uid &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['email', 'updatedAt']);
+
+        allow delete: if false;
+      }
+    }
+
+    // ------------------------------------------------------------------
+    // /samples/{sampleCode} — PILT Sample Tracking (No PII)
+    // ------------------------------------------------------------------
+    match /samples/{sampleCode} {
+      allow get: if isSignedIn() &&
+        isValidSampleCode(sampleCode) &&
+        (existing().ownerId == request.auth.uid || isAdmin());
+
+      allow list: if isSignedIn() &&
+        (existing().ownerId == request.auth.uid || isAdmin());
+
+      allow create: if isVerifiedUser() &&
+        isValidSampleCode(sampleCode) &&
+        isValidSample(incoming(), sampleCode) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().status == 'Kaji Ulang' &&
+        incoming().currentStep == 2 &&
+        incoming().progressPercent == 30 &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser() &&
+        isValidSampleCode(sampleCode) &&
+        isValidSample(incoming(), sampleCode) &&
+        incoming().sampleCode == existing().sampleCode &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'currentStep', 'status', 'progressPercent', 'parameters',
+              'notes', 'shuNumber', 'estimatedCompletionDate', 'updatedAt'
+            ])
+          ) ||
+          (
+            existing().ownerId == request.auth.uid &&
+            existing().status != 'Selesai' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['notes', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isVerifiedUser() &&
+        isValidSampleCode(sampleCode) &&
+        isAdmin();
+
+      // Master Gate + Isolated PII Subcollection (docId = 'contact')
+      match /private/{docId} {
+        allow get: if isSignedIn() &&
+          isValidSampleCode(sampleCode) &&
+          docId == 'contact' &&
+          (
+            get(/databases/$(database)/documents/samples/$(sampleCode)).data.ownerId == request.auth.uid ||
+            isAdmin()
+          );
+
+        allow list: if false;
+
+        allow create: if isVerifiedUser() &&
+          isValidSampleCode(sampleCode) &&
+          docId == 'contact' &&
+          isValidSamplePrivateContact(incoming(), sampleCode) &&
+          incoming().ownerId == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          existsAfter(/databases/$(database)/documents/samples/$(sampleCode)) &&
+          getAfter(/databases/$(database)/documents/samples/$(sampleCode)).data.ownerId == request.auth.uid;
+
+        allow update: if isVerifiedUser() &&
+          isValidSampleCode(sampleCode) &&
+          docId == 'contact' &&
+          isValidSamplePrivateContact(incoming(), sampleCode) &&
+          incoming().sampleCode == existing().sampleCode &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          (
+            get(/databases/$(database)/documents/samples/$(sampleCode)).data.ownerId == request.auth.uid ||
+            isAdmin()
+          ) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['email', 'phone', 'updatedAt']);
+
+        allow delete: if isVerifiedUser() &&
+          isValidSampleCode(sampleCode) &&
+          docId == 'contact' &&
+          isAdmin();
+      }
+    }
+
+    // ------------------------------------------------------------------
+    // /consultationMessages/{messageId} — PPID / Contact Form (PII)
+    // ------------------------------------------------------------------
+    match /consultationMessages/{messageId} {
+      allow get: if isSignedIn() &&
+        isValidId(messageId) &&
+        (existing().ownerId == request.auth.uid || isAdmin());
+
+      allow list: if isSignedIn() &&
+        (existing().ownerId == request.auth.uid || isAdmin());
+
+      allow create: if isVerifiedUser() &&
+        isValidId(messageId) &&
+        isValidConsultationMessage(incoming(), messageId) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().status == 'Baru' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser() &&
+        isValidId(messageId) &&
+        isValidConsultationMessage(incoming(), messageId) &&
+        isAdmin() &&
+        existing().status != 'Selesai' &&
+        incoming().messageId == existing().messageId &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+
+      allow delete: if isVerifiedUser() &&
+        isValidId(messageId) &&
+        isAdmin();
+    }
+
+    // ------------------------------------------------------------------
+    // /quotations/{quotationId} — Saved BLU Tariff Estimations
+    // ------------------------------------------------------------------
+    match /quotations/{quotationId} {
+      allow get: if isSignedIn() &&
+        isValidId(quotationId) &&
+        (existing().ownerId == request.auth.uid || isAdmin());
+
+      allow list: if isSignedIn() &&
+        (existing().ownerId == request.auth.uid || isAdmin());
+
+      allow create: if isVerifiedUser() &&
+        isValidId(quotationId) &&
+        isValidQuotation(incoming(), quotationId) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser() &&
+        isValidId(quotationId) &&
+        isValidQuotation(incoming(), quotationId) &&
+        (existing().ownerId == request.auth.uid || isAdmin()) &&
+        incoming().quotationId == existing().quotationId &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'parameterIds', 'sampleQuantity', 'subtotalPerSample',
+          'totalAmount', 'estimatedDays', 'updatedAt'
+        ]);
+
+      allow delete: if isVerifiedUser() &&
+        isValidId(quotationId) &&
+        (existing().ownerId == request.auth.uid || isAdmin());
+    }
+  }
+}

@@ -39,6 +39,8 @@ import { ShuModal } from './components/ShuModal';
 import { WhatsAppWidget } from './components/WhatsAppWidget';
 import { MOCK_SAMPLES } from './data/lemigasData';
 import { LanguageContext } from './context/LanguageContext';
+import { AuthProvider } from './context/AuthContext';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import {
   LabDivision,
   LayananCategory,
@@ -131,8 +133,10 @@ export default function App() {
   const fontClass = fontSizeLevel === 1 ? 'text-[105%]' : fontSizeLevel === 2 ? 'text-[112%]' : '';
 
   return (
-    <LanguageContext.Provider value={{ lang, setLang }}>
-      <div className={`min-h-screen flex flex-col bg-slate-50 text-slate-800 transition-all ${fontClass}`}>
+    <ErrorBoundary>
+      <AuthProvider>
+        <LanguageContext.Provider value={{ lang, setLang }}>
+          <div className={`min-h-screen flex flex-col bg-slate-50 text-slate-800 transition-all ${fontClass}`}>
         {/* 1. Header with Government Topbar and Responsive Navbar */}
         <Header
           currentTab={currentTab}
@@ -442,6 +446,8 @@ export default function App() {
           onOpenTarifModal={handleOpenTarifModal}
         />
       </div>
-    </LanguageContext.Provider>
+        </LanguageContext.Provider>
+      </AuthProvider>
+    </ErrorBoundary>
   );
 }

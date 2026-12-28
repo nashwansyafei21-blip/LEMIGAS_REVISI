@@ -19,7 +19,14 @@ import {
 import { MOCK_SAMPLES } from '../data/lemigasData';
 import { MOCK_SAMPLES_EN } from '../data/lemigasDataEn';
 import { useLanguage } from '../context/LanguageContext';
+import { useAuth } from '../context/AuthContext';
 import { SampleTracking } from '../types';
+import {
+  createSampleWithContact,
+  fetchSampleByCode,
+  fetchUserSamples,
+  generateSampleCode,
+} from '../utils/firestoreService';
 
 interface PiltTrackingSectionProps {
   initialCode?: string;
@@ -32,13 +39,19 @@ export const PiltTrackingSection: React.FC<PiltTrackingSectionProps> = ({
 }) => {
   const { lang } = useLanguage();
   const isEn = lang === 'EN';
+  const { user, authReady, isAdmin, signInWithGoogle, signingIn } = useAuth();
 
+  const [savedSamples, setSavedSamples] = useState<SampleTracking[]>([]);
   const [customSamples, setCustomSamples] = useState<SampleTracking[]>([]);
   const [searchQuery, setSearchQuery] = useState(initialCode);
   const [selectedSampleCode, setSelectedSampleCode] = useState<string>(initialCode);
   const [showRequestForm, setShowRequestForm] = useState(false);
 
-  const samplesList = [...customSamples, ...(isEn ? MOCK_SAMPLES_EN : MOCK_SAMPLES)];
+  const samplesList = [
+    ...savedSamples,
+    ...customSamples,
+    ...(isEn ? MOCK_SAMPLES_EN : MOCK_SAMPLES),
+  ];
   const selectedSample =
     samplesList.find((s) => s.sampleCode === selectedSampleCode) || samplesList[0];
 
@@ -49,6 +62,26 @@ export const PiltTrackingSection: React.FC<PiltTrackingSectionProps> = ({
   const [newEmail, setNewEmail] = useState('');
   const [newPhone, setNewPhone] = useState('');
   const [formSuccess, setFormSuccess] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [submittingSample, setSubmittingSample] = useState(false);
+
+  useEffect(() => {
+    if (!authReady || !user) {
+      setSavedSamples([]);
+      return;
+    }
+    let active = true;
+    fetchUserSamples(user.uid, isAdmin)
+      .then((items) => {
+        if (active) setSavedSamples(items);
+      })
+      .catch((err) => {
+        console.error('Failed to load samples:', err);
+      });
+    return () => {
+      active = false;
+    };
+  }, [authReady, user, isAdmin]);
 
   useEffect(() => {
     if (initialCode) {
@@ -66,57 +99,83 @@ export const PiltTrackingSection: React.FC<PiltTrackingSectionProps> = ({
     return 'Receiving';
   };
 
-  const handleSearch = (codeToSearch: string) => {
+  const handleSearch = async (codeToSearch: string) => {
+    const trimmed = codeToSearch.trim();
     const found = samplesList.find(s => 
-      s.sampleCode.toLowerCase().includes(codeToSearch.trim().toLowerCase()) ||
-      s.customerName.toLowerCase().includes(codeToSearch.trim().toLowerCase())
+      s.sampleCode.toLowerCase().includes(trimmed.toLowerCase()) ||
+      s.customerName.toLowerCase().includes(trimmed.toLowerCase())
     );
 
     if (found) {
       setSelectedSampleCode(found.sampleCode);
       setSearchQuery(found.sampleCode);
-    } else {
-      const generatedSample: SampleTracking = {
-        sampleCode: codeToSearch.toUpperCase().startsWith('LMG-') ? codeToSearch.toUpperCase() : `LMG-2026-GEN-${Math.floor(1000 + Math.random() * 9000)}`,
-        customerName: 'PT Energi Mitra Mandiri Tbk',
-        sampleType: isEn ? 'Routine Oil & Gas Quality Test Sample' : 'Sampel Uji Rutin Mutu Migas',
-        submissionDate: isEn ? 'October 29, 2026' : '29 Oktober 2026',
-        estimatedCompletionDate: isEn ? 'November 04, 2026' : '04 November 2026',
-        currentStep: 3,
-        status: 'Pengujian',
-        progressPercent: 60,
-        notes: isEn
-          ? 'Sample received by PILT officer and currently undergoing ASTM standard laboratory testing.'
-          : 'Sampel telah diterima petugas PILT dan sedang dalam pengujian parameter laboratorium berstandar ASTM.',
-        parameters: isEn
-          ? [
-              { name: 'Density at 15°C', method: 'ASTM D4052', result: '842.1 kg/m³', spec: '815 - 860 kg/m³', status: 'Completed' },
-              { name: 'Kinematic Viscosity at 40°C', method: 'ASTM D445', result: '3.12 cSt', spec: '2.0 - 4.5 cSt', status: 'Completed' },
-              { name: 'Flash Point PMCC', method: 'ASTM D93', result: 'Testing in Progress', spec: 'Min. 52.0°C', status: 'In Progress' },
-              { name: 'Sulfur Content', method: 'ASTM D4294', result: 'Instrument Queue', spec: 'Max. 50 ppm', status: 'Pending' }
-            ]
-          : [
-              { name: 'Massa Jenis / Densitas 15°C', method: 'ASTM D4052', result: '842.1 kg/m³', spec: '815 - 860 kg/m³', status: 'Completed' },
-              { name: 'Viskositas Kinematik 40°C', method: 'ASTM D445', result: '3.12 cSt', spec: '2.0 - 4.5 cSt', status: 'Completed' },
-              { name: 'Titik Nyala Flash Point', method: 'ASTM D93', result: 'Sedang Berlangsung', spec: 'Min. 52.0°C', status: 'In Progress' },
-              { name: 'Kandungan Sulfur', method: 'ASTM D4294', result: 'Antrean Instrument', spec: 'Maks. 50 ppm', status: 'Pending' }
-            ]
-      };
-      setCustomSamples(prev => [generatedSample, ...prev]);
-      setSelectedSampleCode(generatedSample.sampleCode);
-      setSearchQuery(generatedSample.sampleCode);
+      return;
     }
+
+    if (user && trimmed.toUpperCase().startsWith('LMG-')) {
+      const fromDb = await fetchSampleByCode(trimmed);
+      if (fromDb) {
+        setSavedSamples(prev => [
+          fromDb,
+          ...prev.filter(item => item.sampleCode !== fromDb.sampleCode)
+        ]);
+        setSelectedSampleCode(fromDb.sampleCode);
+        setSearchQuery(fromDb.sampleCode);
+        return;
+      }
+    }
+
+    const generatedSample: SampleTracking = {
+      sampleCode: trimmed.toUpperCase().startsWith('LMG-') ? trimmed.toUpperCase() : `LMG-2026-GEN-${Math.floor(1000 + Math.random() * 9000)}`,
+      customerName: 'PT Energi Mitra Mandiri Tbk',
+      sampleType: isEn ? 'Routine Oil & Gas Quality Test Sample' : 'Sampel Uji Rutin Mutu Migas',
+      submissionDate: isEn ? 'October 29, 2026' : '29 Oktober 2026',
+      estimatedCompletionDate: isEn ? 'November 04, 2026' : '04 November 2026',
+      currentStep: 3,
+      status: 'Pengujian',
+      progressPercent: 60,
+      notes: isEn
+        ? 'Sample received by PILT officer and currently undergoing ASTM standard laboratory testing.'
+        : 'Sampel telah diterima petugas PILT dan sedang dalam pengujian parameter laboratorium berstandar ASTM.',
+      parameters: isEn
+        ? [
+            { name: 'Density at 15°C', method: 'ASTM D4052', result: '842.1 kg/m³', spec: '815 - 860 kg/m³', status: 'Completed' },
+            { name: 'Kinematic Viscosity at 40°C', method: 'ASTM D445', result: '3.12 cSt', spec: '2.0 - 4.5 cSt', status: 'Completed' },
+            { name: 'Flash Point PMCC', method: 'ASTM D93', result: 'Testing in Progress', spec: 'Min. 52.0°C', status: 'In Progress' },
+            { name: 'Sulfur Content', method: 'ASTM D4294', result: 'Instrument Queue', spec: 'Max. 50 ppm', status: 'Pending' }
+          ]
+        : [
+            { name: 'Massa Jenis / Densitas 15°C', method: 'ASTM D4052', result: '842.1 kg/m³', spec: '815 - 860 kg/m³', status: 'Completed' },
+            { name: 'Viskositas Kinematik 40°C', method: 'ASTM D445', result: '3.12 cSt', spec: '2.0 - 4.5 cSt', status: 'Completed' },
+            { name: 'Titik Nyala Flash Point', method: 'ASTM D93', result: 'Sedang Berlangsung', spec: 'Min. 52.0°C', status: 'In Progress' },
+            { name: 'Kandungan Sulfur', method: 'ASTM D4294', result: 'Antrean Instrument', spec: 'Maks. 50 ppm', status: 'Pending' }
+          ]
+    };
+    setCustomSamples(prev => [generatedSample, ...prev]);
+    setSelectedSampleCode(generatedSample.sampleCode);
+    setSearchQuery(generatedSample.sampleCode);
   };
 
-  const handleCreateNewSample = (e: React.FormEvent) => {
+  const handleCreateNewSample = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newCompany || !newSampleName) return;
+    if (!newCompany.trim() || !newSampleName.trim()) return;
+    if (!user) {
+      setFormError(
+        isEn
+          ? 'Please sign in with Google to save your application to the database.'
+          : 'Silakan masuk dengan Google terlebih dahulu agar permohonan tersimpan ke database.'
+      );
+      return;
+    }
 
-    const code = `LMG-2026-REQ-${Math.floor(1000 + Math.random() * 9000)}`;
+    setFormError(null);
+    setSubmittingSample(true);
+
+    const code = generateSampleCode();
     const newEntry: SampleTracking = {
       sampleCode: code,
-      customerName: newCompany,
-      sampleType: `${newCommodity} - ${newSampleName}`,
+      customerName: newCompany.trim(),
+      sampleType: `${newCommodity} - ${newSampleName.trim()}`,
       submissionDate: new Date().toLocaleDateString(isEn ? 'en-US' : 'id-ID', { day: 'numeric', month: 'long', year: 'numeric' }),
       estimatedCompletionDate: isEn ? 'November 06, 2026' : '06 November 2026',
       currentStep: 2,
@@ -136,16 +195,34 @@ export const PiltTrackingSection: React.FC<PiltTrackingSectionProps> = ({
           ]
     };
 
-    setCustomSamples(prev => [newEntry, ...prev]);
-    setSelectedSampleCode(newEntry.sampleCode);
-    setSearchQuery(code);
-    setFormSuccess(code);
-    setTimeout(() => {
-      setShowRequestForm(false);
-      setFormSuccess(null);
-      setNewCompany('');
-      setNewSampleName('');
-    }, 2000);
+    try {
+      const saved = await createSampleWithContact(newEntry, {
+        email: newEmail,
+        phone: newPhone
+      });
+      setSavedSamples(prev => [saved, ...prev]);
+      setSelectedSampleCode(saved.sampleCode);
+      setSearchQuery(saved.sampleCode);
+      setFormSuccess(saved.sampleCode);
+      setTimeout(() => {
+        setShowRequestForm(false);
+        setFormSuccess(null);
+        setNewCompany('');
+        setNewSampleName('');
+        setNewEmail('');
+        setNewPhone('');
+      }, 2200);
+    } catch (err) {
+      setFormError(
+        err instanceof Error
+          ? err.message
+          : isEn
+            ? 'Failed to save application. Please try again.'
+            : 'Gagal menyimpan permohonan. Silakan coba lagi.'
+      );
+    } finally {
+      setSubmittingSample(false);
+    }
   };
 
   const steps = isEn
@@ -202,7 +279,7 @@ export const PiltTrackingSection: React.FC<PiltTrackingSectionProps> = ({
         {/* Search Bar & Sample Presets */}
         <div className="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 mb-8">
           <form 
-            onSubmit={(e) => { e.preventDefault(); handleSearch(searchQuery); }}
+            onSubmit={(e) => { e.preventDefault(); void handleSearch(searchQuery); }}
             className="flex flex-col sm:flex-row items-center gap-3"
           >
             <div className="relative flex-1 w-full">
@@ -497,7 +574,31 @@ export const PiltTrackingSection: React.FC<PiltTrackingSectionProps> = ({
                   </p>
                 </div>
               ) : (
-                <form onSubmit={handleCreateNewSample} className="space-y-4 pt-4">
+                <form onSubmit={(e) => void handleCreateNewSample(e)} className="space-y-4 pt-4">
+                  {!user && (
+                    <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                      <span className="text-[11px] text-slate-700">
+                        {isEn
+                          ? 'Sign in with Google to save this request to your account.'
+                          : 'Masuk dengan Google agar permohonan uji tersimpan ke akun Anda.'}
+                      </span>
+                      <button
+                        type="button"
+                        disabled={signingIn}
+                        onClick={() => void signInWithGoogle()}
+                        className="px-3 py-1.5 rounded-lg bg-neutral-900 hover:bg-neutral-800 text-[#FFE100] text-[11px] font-bold shrink-0 cursor-pointer"
+                      >
+                        {isEn ? 'Sign In with Google' : 'Masuk dengan Google'}
+                      </button>
+                    </div>
+                  )}
+
+                  {formError && (
+                    <div className="p-2.5 rounded-lg bg-red-50 border border-red-200 text-red-800 text-[11px]">
+                      {formError}
+                    </div>
+                  )}
+
                   <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1">
                       {isEn ? 'Applicant Institution / Company Name *' : 'Nama Instansi / Perusahaan Pemohon *'}
@@ -505,6 +606,7 @@ export const PiltTrackingSection: React.FC<PiltTrackingSectionProps> = ({
                     <input
                       type="text"
                       required
+                      maxLength={120}
                       placeholder={isEn ? 'e.g., PT Surya Migas Mandiri' : 'Contoh: PT Surya Migas Mandiri'}
                       value={newCompany}
                       onChange={(e) => setNewCompany(e.target.value)}
@@ -607,9 +709,12 @@ export const PiltTrackingSection: React.FC<PiltTrackingSectionProps> = ({
                     </button>
                     <button
                       type="submit"
-                      className="px-5 py-2 rounded-lg text-xs font-bold bg-[#FFE100] hover:bg-amber-400 text-neutral-950 shadow-xs"
+                      disabled={submittingSample || !user}
+                      className="px-5 py-2 rounded-lg text-xs font-bold bg-[#FFE100] hover:bg-amber-400 disabled:opacity-50 text-neutral-950 shadow-xs cursor-pointer"
                     >
-                      {isEn ? 'Submit Application' : 'Kirim Pendaftaran Permohonan'}
+                      {submittingSample
+                        ? isEn ? 'Saving...' : 'Menyimpan...'
+                        : isEn ? 'Submit Application' : 'Kirim Pendaftaran Permohonan'}
                     </button>
                   </div>
                 </form>
