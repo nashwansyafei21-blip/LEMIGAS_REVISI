@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { 
   BookOpen, 
   Download, 
@@ -15,6 +15,7 @@ import { PUBLICATIONS_DATA_EN } from '../data/lemigasDataEn';
 import { useLanguage } from '../context/LanguageContext';
 import { PublicationItem, PublicationJournal } from '../types';
 import { downloadPublicationPdf } from '../utils/pdfGenerator';
+import { fetchPhpPublications, isPhpApiEnabled } from '../utils/phpApiService';
 
 interface PublicationsSectionProps {
   selectedJournal?: PublicationJournal;
@@ -27,7 +28,24 @@ export const PublicationsSection: React.FC<PublicationsSectionProps> = ({
 }) => {
   const { lang } = useLanguage();
   const isEn = lang === 'EN';
-  const pubsSource = isEn ? PUBLICATIONS_DATA_EN : PUBLICATIONS_DATA;
+  const [phpPubs, setPhpPubs] = useState<PublicationItem[] | null>(null);
+
+  useEffect(() => {
+    if (!isPhpApiEnabled) return;
+    let active = true;
+    void fetchPhpPublications()
+      .then((rows) => {
+        if (active && rows.length > 0) setPhpPubs(rows);
+      })
+      .catch(() => {
+        // Fallback ke data bawaan jika API lokal belum aktif
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const pubsSource = phpPubs && phpPubs.length > 0 ? phpPubs : (isEn ? PUBLICATIONS_DATA_EN : PUBLICATIONS_DATA);
 
   const [localJournal, setLocalJournal] = useState<PublicationJournal>('all');
   const selectedJournal = controlledJournal ?? localJournal;

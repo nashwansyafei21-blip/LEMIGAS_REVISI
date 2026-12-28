@@ -1,4 +1,4 @@
-import { SampleTracking, TestParameter } from '../types';
+import { NewsItem, PublicationItem, SampleTracking, TestParameter } from '../types';
 
 const rawBase = (import.meta.env.VITE_PHP_API_URL || '').trim().replace(/\/+$/, '');
 
@@ -313,4 +313,281 @@ export async function updatePhpTariffAdmin(
     throw new Error(json?.error || `HTTP ${res.status}`);
   }
 }
+
+export async function createPhpTariffAdmin(
+  adminKey: string,
+  input: {
+    id: string;
+    labId?: string;
+    name: string;
+    method: string;
+    price: number;
+    unit: string;
+    durationDays: number;
+    category: TestParameter['category'];
+  }
+): Promise<TestParameter> {
+  const res = await fetch(`${PHP_API_URL}/tariffs.php`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Admin-Key': adminKey,
+    },
+    body: JSON.stringify({
+      parameter_id: input.id,
+      lab_id: input.labId || '',
+      parameter_name: input.name,
+      method: input.method,
+      price: input.price,
+      unit: input.unit,
+      duration_days: input.durationDays,
+      category: input.category,
+    }),
+  });
+  const json = await res.json();
+  if (!res.ok || !json?.ok || !json.data) {
+    throw new Error(json?.error || `HTTP ${res.status}`);
+  }
+  const row = json.data as Record<string, unknown>;
+  return {
+    id: String(row.parameter_id || input.id),
+    name: String(row.parameter_name || input.name),
+    method: String(row.method || input.method),
+    price: Number(row.price ?? input.price),
+    unit: String(row.unit || input.unit),
+    durationDays: Number(row.duration_days ?? input.durationDays),
+    category: String(row.category || input.category) as TestParameter['category'],
+  };
+}
+
+export async function deletePhpTariffAdmin(
+  adminKey: string,
+  parameterId: string
+): Promise<void> {
+  const res = await fetch(
+    `${PHP_API_URL}/tariffs.php?id=${encodeURIComponent(parameterId)}`,
+    {
+      method: 'DELETE',
+      headers: {
+        'X-Admin-Key': adminKey,
+      },
+    }
+  );
+  const json = await res.json();
+  if (!res.ok || !json?.ok) {
+    throw new Error(json?.error || `HTTP ${res.status}`);
+  }
+}
+
+export async function fetchPhpNews(): Promise<NewsItem[]> {
+  if (!isPhpApiEnabled) return [];
+  const res = await fetch(`${PHP_API_URL}/news.php`);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const json = await res.json();
+  if (!json?.ok || !Array.isArray(json.data)) {
+    throw new Error(json?.error || 'Format data berita tidak valid.');
+  }
+  return json.data.map((row: Record<string, unknown>) => ({
+    id: String(row.id || ''),
+    title: String(row.title || ''),
+    category: String(row.category || 'Berita') as NewsItem['category'],
+    date: String(row.published_date || ''),
+    summary: String(row.summary || ''),
+    content: String(row.content || ''),
+    author: String(row.author_name || 'Tim Humas LEMIGAS'),
+    image: String(row.image_url || '/src/assets/images/hero_lemigas_lab_1797583351738.jpg'),
+    readTime: String(row.read_time || '3 menit baca'),
+  }));
+}
+
+export async function createPhpNewsAdmin(
+  adminKey: string,
+  input: Omit<NewsItem, 'id'> & { id?: string }
+): Promise<NewsItem> {
+  const res = await fetch(`${PHP_API_URL}/news.php`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Admin-Key': adminKey,
+    },
+    body: JSON.stringify({
+      id: input.id || '',
+      title: input.title,
+      category: input.category,
+      published_date: input.date,
+      summary: input.summary,
+      content: input.content,
+      author_name: input.author,
+      image_url: input.image,
+      read_time: input.readTime,
+    }),
+  });
+  const json = await res.json();
+  if (!res.ok || !json?.ok || !json.data) {
+    throw new Error(json?.error || `HTTP ${res.status}`);
+  }
+  const row = json.data as Record<string, unknown>;
+  return {
+    id: String(row.id || ''),
+    title: String(row.title || ''),
+    category: String(row.category || 'Berita') as NewsItem['category'],
+    date: String(row.published_date || ''),
+    summary: String(row.summary || ''),
+    content: String(row.content || ''),
+    author: String(row.author_name || 'Tim Humas LEMIGAS'),
+    image: String(row.image_url || ''),
+    readTime: String(row.read_time || '3 menit baca'),
+  };
+}
+
+export async function updatePhpNewsAdmin(
+  adminKey: string,
+  input: NewsItem
+): Promise<void> {
+  const res = await fetch(`${PHP_API_URL}/news.php`, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Admin-Key': adminKey,
+    },
+    body: JSON.stringify({
+      id: input.id,
+      title: input.title,
+      category: input.category,
+      published_date: input.date,
+      summary: input.summary,
+      content: input.content,
+      author_name: input.author,
+      image_url: input.image,
+      read_time: input.readTime,
+    }),
+  });
+  const json = await res.json();
+  if (!res.ok || !json?.ok) {
+    throw new Error(json?.error || `HTTP ${res.status}`);
+  }
+}
+
+export async function deletePhpNewsAdmin(
+  adminKey: string,
+  id: string
+): Promise<void> {
+  const res = await fetch(
+    `${PHP_API_URL}/news.php?id=${encodeURIComponent(id)}`,
+    {
+      method: 'DELETE',
+      headers: { 'X-Admin-Key': adminKey },
+    }
+  );
+  const json = await res.json();
+  if (!res.ok || !json?.ok) {
+    throw new Error(json?.error || `HTTP ${res.status}`);
+  }
+}
+
+export async function fetchPhpPublications(): Promise<PublicationItem[]> {
+  if (!isPhpApiEnabled) return [];
+  const res = await fetch(`${PHP_API_URL}/publications.php`);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const json = await res.json();
+  if (!json?.ok || !Array.isArray(json.data)) {
+    throw new Error(json?.error || 'Format data publikasi tidak valid.');
+  }
+  return json.data.map((row: Record<string, unknown>) => ({
+    id: String(row.id || ''),
+    title: String(row.title || ''),
+    journal: String(row.journal || 'LPMGB') as PublicationItem['journal'],
+    volume: String(row.volume || ''),
+    year: Number(row.year || new Date().getFullYear()),
+    authors: Array.isArray(row.authors) ? row.authors.map(String) : [],
+    abstract: String(row.abstract || ''),
+    doi: String(row.doi || ''),
+    downloadCount: Number(row.download_count || 0),
+  }));
+}
+
+export async function createPhpPublicationAdmin(
+  adminKey: string,
+  input: Omit<PublicationItem, 'id' | 'downloadCount'> & { id?: string; downloadCount?: number }
+): Promise<PublicationItem> {
+  const res = await fetch(`${PHP_API_URL}/publications.php`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Admin-Key': adminKey,
+    },
+    body: JSON.stringify({
+      id: input.id || '',
+      title: input.title,
+      journal: input.journal,
+      volume: input.volume,
+      year: input.year,
+      authors: input.authors,
+      abstract: input.abstract,
+      doi: input.doi,
+      download_count: input.downloadCount ?? 0,
+    }),
+  });
+  const json = await res.json();
+  if (!res.ok || !json?.ok || !json.data) {
+    throw new Error(json?.error || `HTTP ${res.status}`);
+  }
+  const row = json.data as Record<string, unknown>;
+  return {
+    id: String(row.id || ''),
+    title: String(row.title || ''),
+    journal: String(row.journal || 'LPMGB') as PublicationItem['journal'],
+    volume: String(row.volume || ''),
+    year: Number(row.year || input.year),
+    authors: Array.isArray(row.authors) ? row.authors.map(String) : input.authors,
+    abstract: String(row.abstract || input.abstract),
+    doi: String(row.doi || input.doi),
+    downloadCount: Number(row.download_count || 0),
+  };
+}
+
+export async function updatePhpPublicationAdmin(
+  adminKey: string,
+  input: PublicationItem
+): Promise<void> {
+  const res = await fetch(`${PHP_API_URL}/publications.php`, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Admin-Key': adminKey,
+    },
+    body: JSON.stringify({
+      id: input.id,
+      title: input.title,
+      journal: input.journal,
+      volume: input.volume,
+      year: input.year,
+      authors: input.authors,
+      abstract: input.abstract,
+      doi: input.doi,
+    }),
+  });
+  const json = await res.json();
+  if (!res.ok || !json?.ok) {
+    throw new Error(json?.error || `HTTP ${res.status}`);
+  }
+}
+
+export async function deletePhpPublicationAdmin(
+  adminKey: string,
+  id: string
+): Promise<void> {
+  const res = await fetch(
+    `${PHP_API_URL}/publications.php?id=${encodeURIComponent(id)}`,
+    {
+      method: 'DELETE',
+      headers: { 'X-Admin-Key': adminKey },
+    }
+  );
+  const json = await res.json();
+  if (!res.ok || !json?.ok) {
+    throw new Error(json?.error || `HTTP ${res.status}`);
+  }
+}
+
 

@@ -1,8 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  BookOpen,
   CheckCircle2,
   ClipboardList,
   Database,
+  Download,
+  FileSpreadsheet,
   FileText,
   FlaskConical,
   KeyRound,
@@ -10,6 +13,8 @@ import {
   LogIn,
   LogOut,
   MessageSquare,
+  Newspaper,
+  Plus,
   RefreshCw,
   Save,
   Search,
@@ -21,9 +26,9 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
-import { TARIFF_PARAMETERS } from '../data/lemigasData';
-import { TARIFF_PARAMETERS_EN } from '../data/lemigasDataEn';
-import { SampleTracking, TestParameter } from '../types';
+import { NEWS_DATA, PUBLICATIONS_DATA, TARIFF_PARAMETERS } from '../data/lemigasData';
+import { NEWS_DATA_EN, PUBLICATIONS_DATA_EN, TARIFF_PARAMETERS_EN } from '../data/lemigasDataEn';
+import { NewsItem, PublicationItem, SampleTracking, TestParameter } from '../types';
 import {
   SavedConsultationMessage,
   deleteMessageAdmin,
@@ -35,16 +40,30 @@ import {
 } from '../utils/firestoreService';
 import {
   PhpAdminMessage,
+  createPhpTariffAdmin,
+  deletePhpTariffAdmin,
   fetchPhpAdminMessages,
   fetchPhpAdminSamples,
+  fetchPhpNews,
+  fetchPhpPublications,
   fetchPhpTariffs,
   isPhpApiEnabled,
   updatePhpMessageAdmin,
   updatePhpSampleAdmin,
   updatePhpTariffAdmin,
 } from '../utils/phpApiService';
+import {
+  exportMessagesCsv,
+  exportMessagesPdf,
+  exportSamplesCsv,
+  exportSamplesPdf,
+  exportTariffsCsv,
+  exportTariffsPdf,
+} from '../utils/exportReports';
+import { AdminNewsPanel } from './admin/AdminNewsPanel';
+import { AdminPublicationsPanel } from './admin/AdminPublicationsPanel';
 
-type AdminTab = 'samples' | 'messages' | 'tariffs';
+type AdminTab = 'samples' | 'messages' | 'tariffs' | 'news' | 'publications';
 type MessageStatus = 'Baru' | 'Diproses' | 'Selesai';
 type SampleStatus = SampleTracking['status'];
 
@@ -176,6 +195,10 @@ export const AdminDashboardSection: React.FC = () => {
   const [tariffs, setTariffs] = useState<TestParameter[]>(
     isEn ? TARIFF_PARAMETERS_EN : TARIFF_PARAMETERS
   );
+  const [newsItems, setNewsItems] = useState<NewsItem[]>(isEn ? NEWS_DATA_EN : NEWS_DATA);
+  const [publications, setPublications] = useState<PublicationItem[]>(
+    isEn ? PUBLICATIONS_DATA_EN : PUBLICATIONS_DATA
+  );
 
   const [sampleSearch, setSampleSearch] = useState('');
   const [messageFilter, setMessageFilter] = useState<'all' | MessageStatus>('all');
@@ -191,6 +214,28 @@ export const AdminDashboardSection: React.FC = () => {
 
   const [tariffDrafts, setTariffDrafts] = useState<Record<string, TariffDraft>>({});
   const [savingTariffId, setSavingTariffId] = useState<string | null>(null);
+  const [confirmDeleteTariff, setConfirmDeleteTariff] = useState<string | null>(null);
+  const [showAddTariff, setShowAddTariff] = useState(false);
+  const [creatingTariff, setCreatingTariff] = useState(false);
+  const [newTariffForm, setNewTariffForm] = useState<{
+    id: string;
+    category: TestParameter['category'];
+    labId: string;
+    name: string;
+    method: string;
+    unit: string;
+    price: string;
+    durationDays: string;
+  }>({
+    id: '',
+    category: 'bbm',
+    labId: 'lab-bbm',
+    name: '',
+    method: '',
+    unit: 'Sampel',
+    price: '',
+    durationDays: '2',
+  });
 
   const isUnlocked = isPhpApiEnabled ? Boolean(activeAdminKey) : Boolean(user && isAdmin);
 
@@ -208,14 +253,18 @@ export const AdminDashboardSection: React.FC = () => {
         if (isPhpApiEnabled) {
           const key = overridePhpKey ?? activeAdminKey;
           if (!key) return;
-          const [sampleRows, msgRows, tariffRows] = await Promise.all([
+          const [sampleRows, msgRows, tariffRows, newsRows, pubRows] = await Promise.all([
             fetchPhpAdminSamples(key),
             fetchPhpAdminMessages(key),
             fetchPhpTariffs(),
+            fetchPhpNews().catch(() => NEWS_DATA),
+            fetchPhpPublications().catch(() => PUBLICATIONS_DATA),
           ]);
           setSamples(sampleRows);
           setMessages(mapPhpMessages(msgRows));
           setTariffs(tariffRows);
+          setNewsItems(newsRows);
+          setPublications(pubRows);
           setTariffDrafts(
             tariffRows.reduce<Record<string, TariffDraft>>((acc, item) => {
               acc[item.id] = {
@@ -234,6 +283,8 @@ export const AdminDashboardSection: React.FC = () => {
           setSamples(sampleRows);
           setMessages(mapFirestoreMessages(msgRows));
           setTariffs(isEn ? TARIFF_PARAMETERS_EN : TARIFF_PARAMETERS);
+          setNewsItems(isEn ? NEWS_DATA_EN : NEWS_DATA);
+          setPublications(isEn ? PUBLICATIONS_DATA_EN : PUBLICATIONS_DATA);
         }
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
@@ -257,6 +308,8 @@ export const AdminDashboardSection: React.FC = () => {
   useEffect(() => {
     if (!isPhpApiEnabled) {
       setTariffs(isEn ? TARIFF_PARAMETERS_EN : TARIFF_PARAMETERS);
+      setNewsItems(isEn ? NEWS_DATA_EN : NEWS_DATA);
+      setPublications(isEn ? PUBLICATIONS_DATA_EN : PUBLICATIONS_DATA);
     }
   }, [isEn]);
 
@@ -280,12 +333,16 @@ export const AdminDashboardSection: React.FC = () => {
       setAdminKeyInput('');
       setSamples(sampleRows);
       // Fetch remaining admin datasets after key succeeds
-      const [msgRows, tariffRows] = await Promise.all([
+      const [msgRows, tariffRows, newsRows, pubRows] = await Promise.all([
         fetchPhpAdminMessages(trimmed),
         fetchPhpTariffs(),
+        fetchPhpNews().catch(() => NEWS_DATA),
+        fetchPhpPublications().catch(() => PUBLICATIONS_DATA),
       ]);
       setMessages(mapPhpMessages(msgRows));
       setTariffs(tariffRows);
+      setNewsItems(newsRows);
+      setPublications(pubRows);
       setTariffDrafts(
         tariffRows.reduce<Record<string, TariffDraft>>((acc, item) => {
           acc[item.id] = {
@@ -541,6 +598,125 @@ export const AdminDashboardSection: React.FC = () => {
       showNotice(
         'error',
         isEn ? `Failed to update tariff: ${msg}` : `Gagal memperbarui tarif: ${msg}`
+      );
+    } finally {
+      setSavingTariffId(null);
+    }
+  };
+
+  const DEFAULT_LAB_BY_CATEGORY: Record<TestParameter['category'], string> = {
+    bbm: 'lab-bbm',
+    pelumas: 'lab-pelumas',
+    gas: 'lab-gas',
+    reservoir: 'lab-eksploitasi',
+    korosi: 'lab-korosi',
+    lingkungan: 'lab-lingkungan',
+    kalibrasi: 'lab-kalibrasi',
+  };
+
+  const handleCreateTariff = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!isPhpApiEnabled || !activeAdminKey) return;
+
+    const cleanId = newTariffForm.id.trim().toLowerCase();
+    const numericPrice = Number(newTariffForm.price);
+    const numericDays = Math.floor(Number(newTariffForm.durationDays));
+
+    if (!/^[a-z0-9-]{2,16}$/.test(cleanId)) {
+      showNotice(
+        'error',
+        isEn
+          ? 'ID must be lowercase letters, numbers, or dashes (2-16 chars), e.g., bbm-09.'
+          : 'ID harus huruf kecil, angka, atau strip (2-16 karakter), contoh: bbm-09.'
+      );
+      return;
+    }
+    if (!Number.isFinite(numericPrice) || numericPrice < 0 || numericPrice > 1_000_000_000) {
+      showNotice(
+        'error',
+        isEn ? 'Enter a valid tariff price.' : 'Masukkan nominal harga tarif yang valid.'
+      );
+      return;
+    }
+    if (!Number.isFinite(numericDays) || numericDays < 1 || numericDays > 180) {
+      showNotice(
+        'error',
+        isEn ? 'Duration must be 1 to 180 days.' : 'Durasi harus antara 1 sampai 180 hari.'
+      );
+      return;
+    }
+
+    setCreatingTariff(true);
+    try {
+      const created = await createPhpTariffAdmin(activeAdminKey, {
+        id: cleanId,
+        labId: newTariffForm.labId || DEFAULT_LAB_BY_CATEGORY[newTariffForm.category],
+        name: newTariffForm.name.trim(),
+        method: newTariffForm.method.trim(),
+        unit: newTariffForm.unit.trim() || 'Sampel',
+        price: Math.round(numericPrice),
+        durationDays: numericDays,
+        category: newTariffForm.category,
+      });
+      setTariffs((prev) => [...prev, created]);
+      setTariffDrafts((prev) => ({
+        ...prev,
+        [created.id]: {
+          price: String(created.price),
+          durationDays: String(created.durationDays),
+        },
+      }));
+      setNewTariffForm({
+        id: '',
+        category: 'bbm',
+        labId: 'lab-bbm',
+        name: '',
+        method: '',
+        unit: 'Sampel',
+        price: '',
+        durationDays: '2',
+      });
+      setShowAddTariff(false);
+      showNotice(
+        'success',
+        isEn
+          ? `Tariff parameter "${created.id}" added to MySQL.`
+          : `Parameter tarif "${created.id}" berhasil ditambahkan ke MySQL.`
+      );
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      showNotice(
+        'error',
+        isEn ? `Failed to add tariff: ${msg}` : `Gagal menambah parameter tarif: ${msg}`
+      );
+    } finally {
+      setCreatingTariff(false);
+    }
+  };
+
+  const handleDeleteTariff = async (parameterId: string) => {
+    if (!isPhpApiEnabled || !activeAdminKey) return;
+    setSavingTariffId(parameterId);
+    try {
+      await deletePhpTariffAdmin(activeAdminKey, parameterId);
+      setTariffs((prev) => prev.filter((t) => t.id !== parameterId));
+      setTariffDrafts((prev) => {
+        const next = { ...prev };
+        delete next[parameterId];
+        return next;
+      });
+      setConfirmDeleteTariff(null);
+      showNotice(
+        'success',
+        isEn
+          ? `Tariff "${parameterId}" deleted from MySQL.`
+          : `Parameter tarif "${parameterId}" berhasil dihapus dari MySQL.`
+      );
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      showNotice(
+        'error',
+        isEn ? `Failed to delete tariff: ${msg}` : `Gagal menghapus parameter tarif: ${msg}`
       );
     } finally {
       setSavingTariffId(null);
@@ -939,7 +1115,35 @@ export const AdminDashboardSection: React.FC = () => {
           >
             <FileText className="w-4 h-4" />
             <span>
-              {isEn ? 'BLU Tariffs (PMK 171)' : 'Tarif BLU (PMK 171)'} ({tariffs.length})
+              {isEn ? 'BLU Tariffs' : 'Tarif BLU'} ({tariffs.length})
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('news')}
+            className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition-colors cursor-pointer ${
+              activeTab === 'news'
+                ? 'bg-neutral-900 text-[#FFE100]'
+                : 'bg-white text-slate-700 border border-slate-200 hover:bg-amber-50'
+            }`}
+          >
+            <Newspaper className="w-4 h-4" />
+            <span>
+              {isEn ? 'News' : 'Berita'} ({newsItems.length})
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('publications')}
+            className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition-colors cursor-pointer ${
+              activeTab === 'publications'
+                ? 'bg-neutral-900 text-[#FFE100]'
+                : 'bg-white text-slate-700 border border-slate-200 hover:bg-amber-50'
+            }`}
+          >
+            <BookOpen className="w-4 h-4" />
+            <span>
+              {isEn ? 'Publications' : 'Publikasi'} ({publications.length})
             </span>
           </button>
         </div>
@@ -962,11 +1166,29 @@ export const AdminDashboardSection: React.FC = () => {
                   className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500"
                 />
               </div>
-              <span className="text-xs text-slate-500 font-medium">
-                {isEn
-                  ? `Showing ${filteredSamples.length} records`
-                  : `Menampilkan ${filteredSamples.length} data`}
-              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => exportSamplesCsv(filteredSamples)}
+                  className="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                >
+                  <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-700" />
+                  <span>CSV</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => exportSamplesPdf(filteredSamples, lang)}
+                  className="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Download className="w-3.5 h-3.5 text-rose-700" />
+                  <span>PDF</span>
+                </button>
+                <span className="text-xs text-slate-500 font-medium pl-1">
+                  {isEn
+                    ? `${filteredSamples.length} records`
+                    : `${filteredSamples.length} data`}
+                </span>
+              </div>
             </div>
 
             {filteredSamples.length === 0 ? (
@@ -1226,11 +1448,29 @@ export const AdminDashboardSection: React.FC = () => {
                   </button>
                 ))}
               </div>
-              <span className="text-xs text-slate-500 font-medium">
-                {isEn
-                  ? `Showing ${filteredMessages.length} messages`
-                  : `Menampilkan ${filteredMessages.length} pesan`}
-              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => exportMessagesCsv(filteredMessages)}
+                  className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                >
+                  <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-700" />
+                  <span>CSV</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => exportMessagesPdf(filteredMessages, lang)}
+                  className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Download className="w-3.5 h-3.5 text-rose-700" />
+                  <span>PDF</span>
+                </button>
+                <span className="text-xs text-slate-500 font-medium pl-1">
+                  {isEn
+                    ? `${filteredMessages.length} messages`
+                    : `${filteredMessages.length} pesan`}
+                </span>
+              </div>
             </div>
 
             {filteredMessages.length === 0 ? (
@@ -1365,19 +1605,226 @@ export const AdminDashboardSection: React.FC = () => {
                     className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500"
                   />
                 </div>
-                <span className="text-xs text-slate-500 font-medium">
-                  {filteredTariffs.length} {isEn ? 'items' : 'parameter'}
-                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => exportTariffsCsv(filteredTariffs)}
+                    className="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-700" />
+                    <span>CSV</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => exportTariffsPdf(filteredTariffs, lang)}
+                    className="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Download className="w-3.5 h-3.5 text-rose-700" />
+                    <span>PDF</span>
+                  </button>
+                  {isPhpApiEnabled && (
+                    <button
+                      type="button"
+                      onClick={() => setShowAddTariff((prev) => !prev)}
+                      className="px-3.5 py-2 rounded-lg bg-[#FFE100] hover:bg-amber-400 text-neutral-950 text-xs font-extrabold flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>{isEn ? 'Add Parameter' : 'Tambah Parameter'}</span>
+                    </button>
+                  )}
+                </div>
               </div>
 
               {!isPhpApiEnabled && (
                 <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
                   {isEn
-                    ? 'Read-only preview in Firebase mode. Live editing of BLU tariff prices and turnaround days runs directly against MySQL when VITE_PHP_API_URL is enabled.'
-                    : 'Tampilan baca-saja pada mode Firebase. Pengeditan langsung harga dan estimasi hari tarif BLU aktif pada mode MySQL + PHP lokal.'}
+                    ? 'Read-only preview in Firebase mode. Adding, editing, and deleting BLU tariffs runs directly against MySQL when VITE_PHP_API_URL is enabled.'
+                    : 'Tampilan baca-saja pada mode Firebase. Tambah, ubah, dan hapus parameter tarif BLU aktif langsung ke MySQL pada mode PHP lokal.'}
                 </div>
               )}
             </div>
+
+            {showAddTariff && isPhpApiEnabled && (
+              <form
+                onSubmit={handleCreateTariff}
+                className="p-5 bg-slate-50 border-b border-slate-200 space-y-4"
+              >
+                <div className="flex items-center justify-between">
+                  <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+                    <Sliders className="w-4 h-4 text-amber-700" />
+                    <span>
+                      {isEn
+                        ? 'Add New BLU Tariff Parameter'
+                        : 'Tambah Parameter Tarif BLU Baru'}
+                    </span>
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() => setShowAddTariff(false)}
+                    className="p-1 text-slate-500 hover:text-slate-900 cursor-pointer"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                      ID Parameter *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      maxLength={16}
+                      value={newTariffForm.id}
+                      onChange={(e) =>
+                        setNewTariffForm({ ...newTariffForm, id: e.target.value })
+                      }
+                      placeholder="bbm-09"
+                      className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                      {isEn ? 'Category' : 'Kategori'}
+                    </label>
+                    <select
+                      value={newTariffForm.category}
+                      onChange={(e) => {
+                        const cat = e.target.value as TestParameter['category'];
+                        setNewTariffForm({
+                          ...newTariffForm,
+                          category: cat,
+                          labId: DEFAULT_LAB_BY_CATEGORY[cat],
+                        });
+                      }}
+                      className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500"
+                    >
+                      <option value="bbm">BBM</option>
+                      <option value="pelumas">Pelumas</option>
+                      <option value="gas">Gas</option>
+                      <option value="reservoir">Reservoir</option>
+                      <option value="korosi">Korosi</option>
+                      <option value="lingkungan">Lingkungan</option>
+                      <option value="kalibrasi">Kalibrasi</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                      {isEn ? 'Unit' : 'Satuan'}
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={40}
+                      value={newTariffForm.unit}
+                      onChange={(e) =>
+                        setNewTariffForm({ ...newTariffForm, unit: e.target.value })
+                      }
+                      placeholder="Sampel"
+                      className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                      {isEn ? 'Method' : 'Metode Uji'} *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      maxLength={60}
+                      value={newTariffForm.method}
+                      onChange={(e) =>
+                        setNewTariffForm({ ...newTariffForm, method: e.target.value })
+                      }
+                      placeholder="ASTM D..."
+                      className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+                  <div className="md:col-span-2">
+                    <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                      {isEn ? 'Parameter Name' : 'Nama Parameter Uji'} *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      maxLength={180}
+                      value={newTariffForm.name}
+                      onChange={(e) =>
+                        setNewTariffForm({ ...newTariffForm, name: e.target.value })
+                      }
+                      placeholder={
+                        isEn
+                          ? 'e.g., Biodiesel Oxidation Stability'
+                          : 'Contoh: Stabilitas Oksidasi Biodiesel (Rancimat)'
+                      }
+                      className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                      {isEn ? 'Price (IDR)' : 'Tarif (Rp)'} *
+                    </label>
+                    <input
+                      type="number"
+                      required
+                      min={0}
+                      max={1000000000}
+                      value={newTariffForm.price}
+                      onChange={(e) =>
+                        setNewTariffForm({ ...newTariffForm, price: e.target.value })
+                      }
+                      placeholder="850000"
+                      className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                      {isEn ? 'Duration (Days)' : 'Estimasi (Hari)'} *
+                    </label>
+                    <input
+                      type="number"
+                      required
+                      min={1}
+                      max={180}
+                      value={newTariffForm.durationDays}
+                      onChange={(e) =>
+                        setNewTariffForm({ ...newTariffForm, durationDays: e.target.value })
+                      }
+                      className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="submit"
+                    disabled={creatingTariff}
+                    className="px-4 py-2 rounded-lg bg-neutral-900 hover:bg-neutral-800 disabled:opacity-60 text-[#FFE100] text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Save className="w-3.5 h-3.5" />
+                    <span>
+                      {creatingTariff
+                        ? isEn
+                          ? 'Saving...'
+                          : 'Menyimpan...'
+                        : isEn
+                        ? 'Save Parameter'
+                        : 'Simpan Parameter'}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowAddTariff(false)}
+                    className="px-4 py-2 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer"
+                  >
+                    {isEn ? 'Cancel' : 'Batal'}
+                  </button>
+                </div>
+              </form>
+            )}
 
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse min-w-[720px]">
@@ -1462,23 +1909,53 @@ export const AdminDashboardSection: React.FC = () => {
                         </td>
                         {isPhpApiEnabled && (
                           <td className="py-3 px-4 align-middle text-right whitespace-nowrap">
-                            <button
-                              type="button"
-                              disabled={!isDirty || isSaving}
-                              onClick={() => void handleSaveTariff(item)}
-                              className="px-3 py-1.5 rounded-lg bg-neutral-900 hover:bg-neutral-800 disabled:bg-slate-200 disabled:text-slate-500 text-[#FFE100] text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer disabled:cursor-not-allowed"
-                            >
-                              <Save className="w-3.5 h-3.5" />
-                              <span>
-                                {isSaving
-                                  ? isEn
-                                    ? 'Saving...'
-                                    : 'Menyimpan...'
-                                  : isEn
-                                  ? 'Save'
-                                  : 'Simpan'}
-                              </span>
-                            </button>
+                            <div className="inline-flex items-center gap-1.5 justify-end">
+                              <button
+                                type="button"
+                                disabled={!isDirty || isSaving}
+                                onClick={() => void handleSaveTariff(item)}
+                                className="px-3 py-1.5 rounded-lg bg-neutral-900 hover:bg-neutral-800 disabled:bg-slate-200 disabled:text-slate-500 text-[#FFE100] text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer disabled:cursor-not-allowed"
+                              >
+                                <Save className="w-3.5 h-3.5" />
+                                <span>
+                                  {isSaving
+                                    ? isEn
+                                      ? 'Saving...'
+                                      : 'Menyimpan...'
+                                    : isEn
+                                    ? 'Save'
+                                    : 'Simpan'}
+                                </span>
+                              </button>
+                              {confirmDeleteTariff === item.id ? (
+                                <>
+                                  <button
+                                    type="button"
+                                    disabled={isSaving}
+                                    onClick={() => void handleDeleteTariff(item.id)}
+                                    className="px-2 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer"
+                                  >
+                                    {isEn ? 'Yes' : 'Ya'}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setConfirmDeleteTariff(null)}
+                                    className="px-2 py-1.5 rounded-lg bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer"
+                                  >
+                                    {isEn ? 'No' : 'Batal'}
+                                  </button>
+                                </>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => setConfirmDeleteTariff(item.id)}
+                                  aria-label={isEn ? 'Delete parameter' : 'Hapus parameter'}
+                                  className="p-1.5 rounded-lg border border-rose-200 text-rose-700 hover:bg-rose-50 cursor-pointer"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              )}
+                            </div>
                           </td>
                         )}
                       </tr>
@@ -1488,6 +1965,30 @@ export const AdminDashboardSection: React.FC = () => {
               </table>
             </div>
           </div>
+        )}
+
+        {/* TAB 4: NEWS MANAGEMENT */}
+        {activeTab === 'news' && (
+          <AdminNewsPanel
+            lang={lang}
+            activeAdminKey={activeAdminKey}
+            newsItems={newsItems}
+            setNewsItems={setNewsItems}
+            loadingData={loadingData}
+            showNotice={showNotice}
+          />
+        )}
+
+        {/* TAB 5: PUBLICATIONS MANAGEMENT */}
+        {activeTab === 'publications' && (
+          <AdminPublicationsPanel
+            lang={lang}
+            activeAdminKey={activeAdminKey}
+            publications={publications}
+            setPublications={setPublications}
+            loadingData={loadingData}
+            showNotice={showNotice}
+          />
         )}
       </div>
     </section>
