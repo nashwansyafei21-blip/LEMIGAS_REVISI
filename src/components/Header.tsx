@@ -9,6 +9,7 @@ import {
   Menu,
   Phone,
   Search,
+  ShieldCheck,
   Sliders,
   X
 } from 'lucide-react';
@@ -494,6 +495,20 @@ export const Header: React.FC<HeaderProps> = ({
             </button>
           )}
 
+          {/* Admin Console Shortcut */}
+          <button
+            type="button"
+            onClick={() => handleSelectNav('admin')}
+            className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              currentTab === 'admin'
+                ? 'bg-neutral-950 text-[#FFE100]'
+                : 'bg-neutral-950/10 hover:bg-neutral-950/20 text-neutral-950'
+            }`}
+          >
+            <ShieldCheck className="w-3.5 h-3.5" />
+            <span>Admin</span>
+          </button>
+
           {/* Call 136 Action */}
           <a
             href="tel:136"
@@ -795,6 +810,19 @@ export const Header: React.FC<HeaderProps> = ({
                   <span>{lang === 'ID' ? 'Tarif BLU' : 'BLU Tariffs'}</span>
                 </button>
               </div>
+
+              <button
+                type="button"
+                onClick={() => handleSelectNav('admin')}
+                className={`w-full p-2.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 border transition-colors ${
+                  currentTab === 'admin'
+                    ? 'bg-neutral-950 text-[#FFE100] border-neutral-950'
+                    : 'bg-amber-50 text-neutral-950 border-amber-200 hover:bg-amber-100'
+                }`}
+              >
+                <ShieldCheck className="w-4 h-4" />
+                <span>{lang === 'ID' ? 'Panel Admin' : 'Admin Panel'}</span>
+              </button>
 
               <ul className="space-y-1 pt-2 border-t border-slate-100">
                 {navItems.map((item) => {

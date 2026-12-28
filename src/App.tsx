@@ -34,6 +34,7 @@ import { NewsSection } from './components/NewsSection';
 import { PublicationsSection } from './components/PublicationsSection';
 import { ProfilSection } from './components/ProfilSection';
 import { PpidSection } from './components/PpidSection';
+import { AdminDashboardSection } from './components/AdminDashboardSection';
 import { Footer } from './components/Footer';
 import { ShuModal } from './components/ShuModal';
 import { WhatsAppWidget } from './components/WhatsAppWidget';
@@ -413,6 +414,34 @@ export default function App() {
                 </div>
               </div>
               <PpidSection />
+            </div>
+          )}
+
+          {/* Render for Tab: ADMIN */}
+          {currentTab === 'admin' && (
+            <div>
+              <div className="bg-neutral-900 text-white py-10 px-4 sm:px-8 border-b-4 border-[#FFE100]">
+                <div className="max-w-7xl mx-auto">
+                  <div className="flex items-center space-x-2 text-xs text-[#FFE100] mb-2">
+                    <button onClick={() => setCurrentTab('beranda')} className="hover:underline cursor-pointer">
+                      {lang === 'EN' ? 'Home' : 'Beranda'}
+                    </button>
+                    <span>/</span>
+                    <span>{lang === 'EN' ? 'Admin Dashboard' : 'Dashboard Admin'}</span>
+                  </div>
+                  <h1 className="text-3xl font-extrabold text-white tracking-tight">
+                    {lang === 'EN'
+                      ? 'LEMIGAS Portal Administration Console'
+                      : 'Dashboard Admin Portal LEMIGAS'}
+                  </h1>
+                  <p className="text-xs sm:text-sm text-slate-300 mt-1 max-w-2xl">
+                    {lang === 'EN'
+                      ? 'Manage PILT sample testing workflows, follow up on PPID consultation messages, and update BLU tariff parameters.'
+                      : 'Kelola status permohonan sampel PILT, tindak lanjuti pesan konsultasi PPID, dan perbarui parameter tarif layanan BLU.'}
+                  </p>
+                </div>
+              </div>
+              <AdminDashboardSection />
             </div>
           )}
         </main>

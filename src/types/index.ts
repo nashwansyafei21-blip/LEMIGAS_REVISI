@@ -8,7 +8,8 @@ export type NavigationTab =
   | 'publikasi'
   | 'berita'
   | 'ppid'
-  | 'kontak';
+  | 'kontak'
+  | 'admin';
 
 export type ProfilSubTab = 'sejarah' | 'visimisi' | 'tusi' | 'struktur' | 'akreditasi' | 'maklumat';
 export type LayananCategory = 'all' | 'bbm' | 'pelumas' | 'gas' | 'hulu' | 'kalibrasi';

@@ -196,3 +196,121 @@ export async function savePhpQuotation(input: {
     estimatedDays: Number(json.estimated_days),
   };
 }
+
+export interface PhpAdminMessage {
+  id: string;
+  senderName: string;
+  senderEmail: string;
+  messageBody: string;
+  channel: string;
+  status: 'Baru' | 'Diproses' | 'Selesai';
+  submittedAt: string;
+}
+
+export async function fetchPhpAdminSamples(adminKey: string): Promise<SampleTracking[]> {
+  const res = await fetch(`${PHP_API_URL}/samples.php`, {
+    headers: { 'X-Admin-Key': adminKey },
+  });
+  const json = await res.json();
+  if (!res.ok || !json?.ok || !Array.isArray(json.data)) {
+    throw new Error(json?.error || `HTTP ${res.status}`);
+  }
+  return json.data.map((row: Record<string, unknown>) =>
+    normalizeSampleFromPhp(row)
+  );
+}
+
+export async function updatePhpSampleAdmin(
+  adminKey: string,
+  input: {
+    sampleCode: string;
+    status: SampleTracking['status'];
+    currentStep: number;
+    progressPercent: number;
+    notes?: string;
+  }
+): Promise<void> {
+  const res = await fetch(`${PHP_API_URL}/samples.php`, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Admin-Key': adminKey,
+    },
+    body: JSON.stringify({
+      sample_code: input.sampleCode,
+      status: input.status,
+      current_step: input.currentStep,
+      progress_percent: input.progressPercent,
+      notes: input.notes || '',
+    }),
+  });
+  const json = await res.json();
+  if (!res.ok || !json?.ok) {
+    throw new Error(json?.error || `HTTP ${res.status}`);
+  }
+}
+
+export async function fetchPhpAdminMessages(adminKey: string): Promise<PhpAdminMessage[]> {
+  const res = await fetch(`${PHP_API_URL}/messages.php`, {
+    headers: { 'X-Admin-Key': adminKey },
+  });
+  const json = await res.json();
+  if (!res.ok || !json?.ok || !Array.isArray(json.data)) {
+    throw new Error(json?.error || `HTTP ${res.status}`);
+  }
+  return json.data.map((row: Record<string, unknown>) => ({
+    id: String(row.id || ''),
+    senderName: String(row.sender_name || ''),
+    senderEmail: String(row.sender_email || ''),
+    messageBody: String(row.message_body || ''),
+    channel: String(row.channel || 'Web Form'),
+    status: String(row.status || 'Baru') as PhpAdminMessage['status'],
+    submittedAt: String(row.submitted_at || ''),
+  }));
+}
+
+export async function updatePhpMessageAdmin(
+  adminKey: string,
+  id: string,
+  status: PhpAdminMessage['status']
+): Promise<void> {
+  const res = await fetch(`${PHP_API_URL}/messages.php`, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Admin-Key': adminKey,
+    },
+    body: JSON.stringify({ id, status }),
+  });
+  const json = await res.json();
+  if (!res.ok || !json?.ok) {
+    throw new Error(json?.error || `HTTP ${res.status}`);
+  }
+}
+
+export async function updatePhpTariffAdmin(
+  adminKey: string,
+  input: {
+    parameterId: string;
+    price: number;
+    durationDays: number;
+  }
+): Promise<void> {
+  const res = await fetch(`${PHP_API_URL}/tariffs.php`, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Admin-Key': adminKey,
+    },
+    body: JSON.stringify({
+      parameter_id: input.parameterId,
+      price: input.price,
+      duration_days: input.durationDays,
+    }),
+  });
+  const json = await res.json();
+  if (!res.ok || !json?.ok) {
+    throw new Error(json?.error || `HTTP ${res.status}`);
+  }
+}
+

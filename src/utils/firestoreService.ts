@@ -8,6 +8,7 @@ import {
   query,
   serverTimestamp,
   setDoc,
+  updateDoc,
   where,
   writeBatch,
 } from 'firebase/firestore';
@@ -353,3 +354,70 @@ export async function deleteQuotation(quotationId: string): Promise<void> {
     handleFirestoreError(error, OperationType.DELETE, path);
   }
 }
+
+export async function updateSampleAdmin(input: {
+  sampleCode: string;
+  status: SampleTracking['status'];
+  currentStep: number;
+  progressPercent: number;
+  notes?: string;
+  shuNumber?: string;
+}): Promise<void> {
+  const cleanCode = input.sampleCode.trim().toUpperCase();
+  const path = `samples/${cleanCode}`;
+  const payload: Record<string, unknown> = {
+    status: input.status,
+    currentStep: Math.max(1, Math.min(5, Math.floor(input.currentStep))),
+    progressPercent: Math.max(0, Math.min(100, Math.floor(input.progressPercent))),
+    updatedAt: serverTimestamp(),
+  };
+  const safeNotes = (input.notes || '').trim().slice(0, 500);
+  if (safeNotes) {
+    payload.notes = safeNotes;
+  }
+  const safeShu = (input.shuNumber || '').trim().slice(0, 64);
+  if (safeShu) {
+    payload.shuNumber = safeShu;
+  }
+
+  try {
+    await updateDoc(doc(db, 'samples', cleanCode), payload);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function deleteSampleAdmin(sampleCode: string): Promise<void> {
+  const cleanCode = sampleCode.trim().toUpperCase();
+  const path = `samples/${cleanCode}`;
+  try {
+    await deleteDoc(doc(db, 'samples', cleanCode));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+export async function updateMessageStatusAdmin(
+  messageId: string,
+  status: SavedConsultationMessage['status']
+): Promise<void> {
+  const path = `consultationMessages/${messageId}`;
+  try {
+    await updateDoc(doc(db, 'consultationMessages', messageId), {
+      status,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function deleteMessageAdmin(messageId: string): Promise<void> {
+  const path = `consultationMessages/${messageId}`;
+  try {
+    await deleteDoc(doc(db, 'consultationMessages', messageId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
