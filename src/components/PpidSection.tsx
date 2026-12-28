@@ -23,6 +23,10 @@ import {
   fetchUserMessages,
   submitConsultationMessage,
 } from '../utils/firestoreService';
+import {
+  isPhpApiEnabled,
+  submitPhpConsultationMessage,
+} from '../utils/phpApiService';
 
 export const PpidSection: React.FC = () => {
   const { lang } = useLanguage();
@@ -42,7 +46,7 @@ export const PpidSection: React.FC = () => {
   const [savedMessages, setSavedMessages] = useState<SavedConsultationMessage[]>([]);
 
   useEffect(() => {
-    if (!authReady || !user) {
+    if (isPhpApiEnabled || !authReady || !user) {
       setSavedMessages([]);
       return;
     }
@@ -65,6 +69,48 @@ export const PpidSection: React.FC = () => {
 
   const handleFeedbackSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    if (isPhpApiEnabled) {
+      setFeedbackError(null);
+      setSubmittingMsg(true);
+      try {
+        const res = await submitPhpConsultationMessage({
+          name: feedbackName,
+          email: feedbackEmail,
+          message: feedbackMsg,
+        });
+        setSavedMessages((prev) => [
+          {
+            messageId: res.id,
+            ownerId: 'mysql',
+            name: feedbackName.trim(),
+            email: feedbackEmail.trim(),
+            message: feedbackMsg.trim(),
+            status: res.status,
+          },
+          ...prev,
+        ]);
+        setFeedbackSubmitted(true);
+        setTimeout(() => {
+          setFeedbackSubmitted(false);
+          setFeedbackName('');
+          setFeedbackEmail('');
+          setFeedbackMsg('');
+        }, 3500);
+      } catch (err) {
+        setFeedbackError(
+          err instanceof Error
+            ? err.message
+            : isEn
+              ? 'Failed to send message to MySQL.'
+              : 'Gagal mengirim pesan ke MySQL.'
+        );
+      } finally {
+        setSubmittingMsg(false);
+      }
+      return;
+    }
+
     if (!user) {
       setFeedbackError(
         isEn
@@ -331,7 +377,7 @@ export const PpidSection: React.FC = () => {
               </div>
             ) : (
               <form onSubmit={(e) => void handleFeedbackSubmit(e)} className="space-y-4">
-                {!user && (
+                {!isPhpApiEnabled && !user && (
                   <div className="p-3 rounded-lg bg-white border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <span className="text-[11px] text-slate-700">
                       {isEn
@@ -408,7 +454,7 @@ export const PpidSection: React.FC = () => {
 
                 <button
                   type="submit"
-                  disabled={submittingMsg || !user}
+                  disabled={submittingMsg || (!isPhpApiEnabled && !user)}
                   className="px-6 py-2.5 rounded-xl bg-[#FFE100] hover:bg-amber-400 disabled:opacity-50 text-neutral-950 font-bold text-xs shadow-md transition-colors flex items-center space-x-2 cursor-pointer"
                 >
                   <Send className="w-3.5 h-3.5" />

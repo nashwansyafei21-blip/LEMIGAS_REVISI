@@ -27,6 +27,11 @@ import {
   fetchUserSamples,
   generateSampleCode,
 } from '../utils/firestoreService';
+import {
+  createPhpSample,
+  fetchPhpSampleByCode,
+  isPhpApiEnabled,
+} from '../utils/phpApiService';
 
 interface PiltTrackingSectionProps {
   initialCode?: string;
@@ -47,11 +52,15 @@ export const PiltTrackingSection: React.FC<PiltTrackingSectionProps> = ({
   const [selectedSampleCode, setSelectedSampleCode] = useState<string>(initialCode);
   const [showRequestForm, setShowRequestForm] = useState(false);
 
-  const samplesList = [
-    ...savedSamples,
-    ...customSamples,
-    ...(isEn ? MOCK_SAMPLES_EN : MOCK_SAMPLES),
-  ];
+  const baseSamples = isEn ? MOCK_SAMPLES_EN : MOCK_SAMPLES;
+  const samplesMap = new Map<string, SampleTracking>();
+  // Prioritaskan data terbaru dari database agar edit di phpMyAdmin langsung menimpa data bawaan
+  for (const item of [...savedSamples, ...customSamples, ...baseSamples]) {
+    if (!samplesMap.has(item.sampleCode)) {
+      samplesMap.set(item.sampleCode, item);
+    }
+  }
+  const samplesList = Array.from(samplesMap.values());
   const selectedSample =
     samplesList.find((s) => s.sampleCode === selectedSampleCode) || samplesList[0];
 
@@ -66,6 +75,28 @@ export const PiltTrackingSection: React.FC<PiltTrackingSectionProps> = ({
   const [submittingSample, setSubmittingSample] = useState(false);
 
   useEffect(() => {
+    if (isPhpApiEnabled) {
+      let active = true;
+      const presetCodes = ['LMG-2026-BBM-0492', 'LMG-2026-LUB-1088', 'LMG-2026-GAS-0315'];
+      Promise.all(presetCodes.map((code) => fetchPhpSampleByCode(code)))
+        .then((results) => {
+          if (!active) return;
+          const live = results.filter((item): item is SampleTracking => item !== null);
+          if (live.length > 0) {
+            setSavedSamples((prev) => {
+              const liveCodes = new Set(live.map((s) => s.sampleCode));
+              return [...live, ...prev.filter((s) => !liveCodes.has(s.sampleCode))];
+            });
+          }
+        })
+        .catch((err) => {
+          console.warn('Gagal memuat sampel dari PHP+MySQL:', err);
+        });
+      return () => {
+        active = false;
+      };
+    }
+
     if (!authReady || !user) {
       setSavedSamples([]);
       return;
@@ -101,6 +132,20 @@ export const PiltTrackingSection: React.FC<PiltTrackingSectionProps> = ({
 
   const handleSearch = async (codeToSearch: string) => {
     const trimmed = codeToSearch.trim();
+
+    if (isPhpApiEnabled && trimmed.toUpperCase().startsWith('LMG-')) {
+      const fromPhp = await fetchPhpSampleByCode(trimmed);
+      if (fromPhp) {
+        setSavedSamples((prev) => [
+          fromPhp,
+          ...prev.filter((item) => item.sampleCode !== fromPhp.sampleCode),
+        ]);
+        setSelectedSampleCode(fromPhp.sampleCode);
+        setSearchQuery(fromPhp.sampleCode);
+        return;
+      }
+    }
+
     const found = samplesList.find(s => 
       s.sampleCode.toLowerCase().includes(trimmed.toLowerCase()) ||
       s.customerName.toLowerCase().includes(trimmed.toLowerCase())
@@ -112,7 +157,7 @@ export const PiltTrackingSection: React.FC<PiltTrackingSectionProps> = ({
       return;
     }
 
-    if (user && trimmed.toUpperCase().startsWith('LMG-')) {
+    if (!isPhpApiEnabled && user && trimmed.toUpperCase().startsWith('LMG-')) {
       const fromDb = await fetchSampleByCode(trimmed);
       if (fromDb) {
         setSavedSamples(prev => [
@@ -159,6 +204,52 @@ export const PiltTrackingSection: React.FC<PiltTrackingSectionProps> = ({
   const handleCreateNewSample = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newCompany.trim() || !newSampleName.trim()) return;
+
+    if (isPhpApiEnabled) {
+      if (!newEmail.trim()) {
+        setFormError(
+          isEn
+            ? 'Technical PIC Email is required to register the sample in MySQL.'
+            : 'Email PIC Teknis wajib diisi untuk menyimpan sampel ke MySQL.'
+        );
+        return;
+      }
+      setFormError(null);
+      setSubmittingSample(true);
+      try {
+        const saved = await createPhpSample({
+          companyName: newCompany.trim(),
+          sampleType: `${newCommodity} - ${newSampleName.trim()}`,
+          commodityLabel: newCommodity,
+          contactEmail: newEmail.trim(),
+          phoneNumber: newPhone.trim(),
+        });
+        setSavedSamples((prev) => [saved, ...prev]);
+        setSelectedSampleCode(saved.sampleCode);
+        setSearchQuery(saved.sampleCode);
+        setFormSuccess(saved.sampleCode);
+        setTimeout(() => {
+          setShowRequestForm(false);
+          setFormSuccess(null);
+          setNewCompany('');
+          setNewSampleName('');
+          setNewEmail('');
+          setNewPhone('');
+        }, 2200);
+      } catch (err) {
+        setFormError(
+          err instanceof Error
+            ? err.message
+            : isEn
+              ? 'Failed to save sample to MySQL.'
+              : 'Gagal menyimpan sampel ke MySQL.'
+        );
+      } finally {
+        setSubmittingSample(false);
+      }
+      return;
+    }
+
     if (!user) {
       setFormError(
         isEn
@@ -575,7 +666,7 @@ export const PiltTrackingSection: React.FC<PiltTrackingSectionProps> = ({
                 </div>
               ) : (
                 <form onSubmit={(e) => void handleCreateNewSample(e)} className="space-y-4 pt-4">
-                  {!user && (
+                  {!isPhpApiEnabled && !user && (
                     <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                       <span className="text-[11px] text-slate-700">
                         {isEn
@@ -671,6 +762,7 @@ export const PiltTrackingSection: React.FC<PiltTrackingSectionProps> = ({
                       </label>
                       <input
                         type="email"
+                        required={isPhpApiEnabled}
                         placeholder={isEn ? 'pic@company.co.id' : 'pic@perusahaan.co.id'}
                         value={newEmail}
                         onChange={(e) => setNewEmail(e.target.value)}
@@ -709,7 +801,7 @@ export const PiltTrackingSection: React.FC<PiltTrackingSectionProps> = ({
                     </button>
                     <button
                       type="submit"
-                      disabled={submittingSample || !user}
+                      disabled={submittingSample || (!isPhpApiEnabled && !user)}
                       className="px-5 py-2 rounded-lg text-xs font-bold bg-[#FFE100] hover:bg-amber-400 disabled:opacity-50 text-neutral-950 shadow-xs cursor-pointer"
                     >
                       {submittingSample

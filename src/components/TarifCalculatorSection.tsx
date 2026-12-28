@@ -31,6 +31,11 @@ import {
   fetchUserQuotations,
   saveQuotation,
 } from '../utils/firestoreService';
+import {
+  fetchPhpTariffs,
+  isPhpApiEnabled,
+  savePhpQuotation,
+} from '../utils/phpApiService';
 
 interface TarifCalculatorSectionProps {
   onOpenSampleTracker?: () => void;
@@ -42,7 +47,13 @@ export const TarifCalculatorSection: React.FC<TarifCalculatorSectionProps> = ({
 }) => {
   const { lang } = useLanguage();
   const isEn = lang === 'EN';
-  const tariffsSource = isEn ? TARIFF_PARAMETERS_EN : TARIFF_PARAMETERS;
+  const [phpTariffs, setPhpTariffs] = useState<TestParameter[]>([]);
+  const tariffsSource =
+    isPhpApiEnabled && phpTariffs.length > 0
+      ? phpTariffs
+      : isEn
+        ? TARIFF_PARAMETERS_EN
+        : TARIFF_PARAMETERS;
 
   const { user, authReady, isAdmin, signInWithGoogle } = useAuth();
 
@@ -56,7 +67,24 @@ export const TarifCalculatorSection: React.FC<TarifCalculatorSectionProps> = ({
   const [quoteNotice, setQuoteNotice] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!authReady || !user) {
+    if (!isPhpApiEnabled) return;
+    let active = true;
+    fetchPhpTariffs()
+      .then((rows) => {
+        if (active && rows.length > 0) {
+          setPhpTariffs(rows);
+        }
+      })
+      .catch((err) => {
+        console.warn('Gagal memuat tarif dari PHP+MySQL:', err);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (isPhpApiEnabled || !authReady || !user) {
       setSavedQuotations([]);
       return;
     }
@@ -75,6 +103,45 @@ export const TarifCalculatorSection: React.FC<TarifCalculatorSectionProps> = ({
 
   const handleSaveQuotation = async () => {
     if (selectedObjects.length === 0) return;
+
+    if (isPhpApiEnabled) {
+      setSavingQuote(true);
+      setQuoteNotice(null);
+      try {
+        const saved = await savePhpQuotation({
+          parameterIds: selectedParams,
+          sampleQuantity,
+        });
+        setSavedQuotations((prev) => [
+          {
+            quotationId: saved.id,
+            ownerId: 'mysql',
+            referenceCode: saved.quotationNumber,
+            parameterIds: selectedParams,
+            sampleQuantity,
+            subtotalPerSample: baseSubtotal,
+            totalAmount: saved.totalAmount,
+            estimatedDays: saved.estimatedDays,
+          },
+          ...prev,
+        ]);
+        setQuoteNotice(
+          isEn
+            ? `Saved to MySQL: ${saved.quotationNumber}`
+            : `Tersimpan di MySQL: ${saved.quotationNumber}`
+        );
+        setTimeout(() => setQuoteNotice(null), 3500);
+      } catch (err) {
+        console.error('Failed to save quotation to MySQL:', err);
+        setQuoteNotice(
+          isEn ? 'Failed to save to MySQL.' : 'Gagal menyimpan ke MySQL.'
+        );
+      } finally {
+        setSavingQuote(false);
+      }
+      return;
+    }
+
     if (!user) {
       await signInWithGoogle();
       return;
@@ -104,6 +171,10 @@ export const TarifCalculatorSection: React.FC<TarifCalculatorSectionProps> = ({
   };
 
   const handleDeleteQuotation = async (quotationId: string) => {
+    if (isPhpApiEnabled) {
+      setSavedQuotations((prev) => prev.filter((q) => q.quotationId !== quotationId));
+      return;
+    }
     try {
       await deleteQuotation(quotationId);
       setSavedQuotations((prev) => prev.filter((q) => q.quotationId !== quotationId));
@@ -427,9 +498,11 @@ export const TarifCalculatorSection: React.FC<TarifCalculatorSectionProps> = ({
                   <span>
                     {savingQuote
                       ? isEn ? 'Saving...' : 'Menyimpan...'
-                      : user
-                        ? isEn ? 'Save Estimate to Account' : 'Simpan Estimasi'
-                        : isEn ? 'Sign In to Save Estimate' : 'Masuk untuk Simpan Estimasi'}
+                      : isPhpApiEnabled
+                        ? isEn ? 'Save Estimate to MySQL' : 'Simpan Estimasi ke MySQL'
+                        : user
+                          ? isEn ? 'Save Estimate to Account' : 'Simpan Estimasi'
+                          : isEn ? 'Sign In to Save Estimate' : 'Masuk untuk Simpan Estimasi'}
                   </span>
                 </button>
 
