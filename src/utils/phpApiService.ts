@@ -379,6 +379,14 @@ export async function deletePhpTariffAdmin(
   }
 }
 
+const DEFAULT_NEWS_IMAGE_URL = '/images/hero_lemigas_lab_1797583351738.jpg';
+
+function normalizeNewsImageUrl(raw: unknown): string {
+  const value = String(raw || '').trim();
+  if (!value) return DEFAULT_NEWS_IMAGE_URL;
+  return value.replace(/^\/src\/assets\/images\//, '/images/');
+}
+
 export async function fetchPhpNews(): Promise<NewsItem[]> {
   if (!isPhpApiEnabled) return [];
   const res = await fetch(`${PHP_API_URL}/news.php`);
@@ -395,7 +403,7 @@ export async function fetchPhpNews(): Promise<NewsItem[]> {
     summary: String(row.summary || ''),
     content: String(row.content || ''),
     author: String(row.author_name || 'Tim Humas LEMIGAS'),
-    image: String(row.image_url || '/src/assets/images/hero_lemigas_lab_1797583351738.jpg'),
+    image: normalizeNewsImageUrl(row.image_url),
     readTime: String(row.read_time || '3 menit baca'),
   }));
 }
@@ -435,7 +443,7 @@ export async function createPhpNewsAdmin(
     summary: String(row.summary || ''),
     content: String(row.content || ''),
     author: String(row.author_name || 'Tim Humas LEMIGAS'),
-    image: String(row.image_url || ''),
+    image: normalizeNewsImageUrl(row.image_url),
     readTime: String(row.read_time || '3 menit baca'),
   };
 }

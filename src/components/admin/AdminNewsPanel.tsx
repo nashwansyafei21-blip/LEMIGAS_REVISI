@@ -36,7 +36,7 @@ const NEWS_CATEGORIES: NewsItem['category'][] = [
   'Pengumuman',
 ];
 
-const DEFAULT_IMAGE_URL = '/src/assets/images/news_biofuel_b40_1797583352912.jpg';
+const DEFAULT_IMAGE_URL = '/images/news_biofuel_b40_1797583352912.jpg';
 
 const EMPTY_FORM: Omit<NewsItem, 'id'> & { id: string } = {
   id: '',
@@ -406,7 +406,7 @@ export const AdminNewsPanel: React.FC<AdminNewsPanelProps> = ({
               maxLength={255}
               value={form.image}
               onChange={(e) => setForm({ ...form, image: e.target.value })}
-              placeholder="/assets/images/... atau https://..."
+              placeholder="/images/... atau https://..."
               className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500"
             />
           </div>

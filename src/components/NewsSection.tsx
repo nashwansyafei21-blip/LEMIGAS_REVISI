@@ -2,13 +2,9 @@ import React, { useState } from 'react';
 import { 
   ArrowRight, 
   Calendar, 
-  Clock, 
-  FileText, 
   Newspaper, 
   Search, 
-  Share2, 
-  Tag, 
-  User 
+  X 
 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { usePortalData } from '../context/PortalDataContext';
@@ -35,8 +31,12 @@ export const NewsSection: React.FC = () => {
 
   const filteredNews = newsSource.filter((item) => {
     const matchesCat = selectedCategory === 'all' || item.category === selectedCategory;
-    const matchesQuery = item.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      item.summary.toLowerCase().includes(searchQuery.toLowerCase());
+    const q = searchQuery.trim().toLowerCase();
+    const matchesQuery =
+      !q ||
+      `${item.title} ${item.summary} ${item.author} ${item.category}`
+        .toLowerCase()
+        .includes(q);
     return matchesCat && matchesQuery;
   });
 
@@ -64,13 +64,13 @@ export const NewsSection: React.FC = () => {
             </p>
           </div>
 
-          {/* Filter Pills */}
+          {/* Category Filters */}
           <div className="flex flex-wrap items-center gap-1.5 text-xs">
             {['all', 'Siaran Pers', 'Berita', 'Kegiatan', 'Pengumuman'].map((cat) => (
               <button
                 key={cat}
                 onClick={() => setSelectedCategory(cat)}
-                className={`px-3 py-1.5 rounded-lg font-semibold transition-colors ${
+                className={`px-3 py-1.5 rounded-lg font-semibold transition-colors cursor-pointer ${
                   selectedCategory === cat
                     ? 'bg-[#FFE100] text-neutral-950 font-bold'
                     : 'bg-white hover:bg-amber-50 text-slate-700 border border-slate-200'
@@ -82,7 +82,61 @@ export const NewsSection: React.FC = () => {
           </div>
         </div>
 
+        {/* Search Toolbar */}
+        <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="relative w-full sm:max-w-md">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder={
+                isEn
+                  ? 'Search headlines, summary, or author...'
+                  : 'Cari judul berita, ringkasan, atau penulis...'
+              }
+              aria-label={isEn ? 'Search news articles' : 'Cari artikel berita'}
+              className="w-full pl-10 pr-9 py-2.5 text-xs sm:text-sm bg-white border border-slate-200 rounded-xl shadow-xs focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-amber-400"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                aria-label={isEn ? 'Clear search' : 'Hapus pencarian'}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+          <p className="text-xs text-slate-500">
+            {isEn
+              ? `Showing ${filteredNews.length} of ${newsSource.length} articles`
+              : `Menampilkan ${filteredNews.length} dari ${newsSource.length} artikel`}
+          </p>
+        </div>
+
         {/* News Grid */}
+        {filteredNews.length === 0 ? (
+          <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center space-y-3">
+            <Newspaper className="w-8 h-8 text-slate-300 mx-auto" />
+            <p className="text-sm font-semibold text-slate-700">
+              {isEn
+                ? 'No news articles match your search or category.'
+                : 'Tidak ada berita yang sesuai dengan pencarian atau kategori.'}
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setSearchQuery('');
+                setSelectedCategory('all');
+              }}
+              className="px-4 py-2 rounded-lg text-xs font-bold bg-[#FFE100] hover:bg-amber-400 text-neutral-950 cursor-pointer"
+            >
+              {isEn ? 'Reset Filters' : 'Reset Filter'}
+            </button>
+          </div>
+        ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           {filteredNews.map((news) => (
             <div
@@ -132,6 +186,7 @@ export const NewsSection: React.FC = () => {
             </div>
           ))}
         </div>
+        )}
 
         {/* Article Reader Modal */}
         {resolvedArticle && (
