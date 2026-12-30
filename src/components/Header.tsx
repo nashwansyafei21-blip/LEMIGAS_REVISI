@@ -24,6 +24,7 @@ import {
 import { NavigationTab } from '../types';
 import { useAuth } from '../context/AuthContext';
 import { usePortalData } from '../context/PortalDataContext';
+import { isPhpApiEnabled } from '../utils/phpApiService';
 
 interface HeaderProps {
   currentTab: NavigationTab;
@@ -463,32 +464,34 @@ export const Header: React.FC<HeaderProps> = ({
             </button>
           </div>
 
-          {/* Account Sign-In / Profile Control */}
-          {user ? (
-            <div className="flex items-center gap-2 whitespace-nowrap shrink-0">
-              <span className="hidden sm:inline text-xs font-bold text-neutral-950 max-w-[120px] truncate">
-                {user.displayName || user.email?.split('@')[0]}
-              </span>
+          {/* Account Sign-In / Profile Control (Firebase preview mode only) */}
+          {!isPhpApiEnabled && (
+            user ? (
+              <div className="flex items-center gap-2 whitespace-nowrap shrink-0">
+                <span className="hidden sm:inline text-xs font-bold text-neutral-950 max-w-[120px] truncate">
+                  {user.displayName || user.email?.split('@')[0]}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => void signOutUser()}
+                  title={lang === 'ID' ? 'Keluar' : 'Sign Out'}
+                  className="flex items-center gap-1 px-2 py-1 rounded-md bg-neutral-950/10 hover:bg-neutral-950/20 text-neutral-950 text-xs font-bold transition-colors cursor-pointer"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">{lang === 'ID' ? 'Keluar' : 'Out'}</span>
+                </button>
+              </div>
+            ) : (
               <button
                 type="button"
-                onClick={() => void signOutUser()}
-                title={lang === 'ID' ? 'Keluar' : 'Sign Out'}
-                className="flex items-center gap-1 px-2 py-1 rounded-md bg-neutral-950/10 hover:bg-neutral-950/20 text-neutral-950 text-xs font-bold transition-colors cursor-pointer"
+                disabled={signingIn}
+                onClick={() => void signInWithGoogle()}
+                className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-neutral-950 hover:bg-neutral-800 disabled:opacity-60 text-[#FFE100] text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
-                <LogOut className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">{lang === 'ID' ? 'Keluar' : 'Out'}</span>
+                <LogIn className="w-3.5 h-3.5" />
+                <span>{lang === 'ID' ? 'Masuk' : 'Sign In'}</span>
               </button>
-            </div>
-          ) : (
-            <button
-              type="button"
-              disabled={signingIn}
-              onClick={() => void signInWithGoogle()}
-              className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-neutral-950 hover:bg-neutral-800 disabled:opacity-60 text-[#FFE100] text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <LogIn className="w-3.5 h-3.5" />
-              <span>{lang === 'ID' ? 'Masuk' : 'Sign In'}</span>
-            </button>
+            )
           )}
 
           {/* Admin Console Shortcut */}
