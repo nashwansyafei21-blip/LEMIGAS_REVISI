@@ -168,7 +168,7 @@ try {
         ], 201);
     }
 
-    // PATCH /samples.php -> Perbarui progres sampel (wajib X-Admin-Key)
+    // PATCH /samples.php -> Perbarui progres sampel & nomor SHU (wajib sesi admin / X-Admin-Key)
     if ($method === 'PATCH') {
         requireAdminAuth();
         $body = readJsonBody();
@@ -178,6 +178,7 @@ try {
         $step = (int) ($body['current_step'] ?? 0);
         $progress = (int) ($body['progress_percent'] ?? -1);
         $notes = cleanString($body['notes'] ?? '', 500);
+        $shuNumber = cleanString($body['shu_number'] ?? '', 60);
 
         if (!preg_match('/^LMG-[A-Z0-9\-]{2,28}$/', $code)) {
             sendJson(['ok' => false, 'error' => 'Nomor sampel tidak valid.'], 400);
@@ -187,6 +188,18 @@ try {
         }
         if ($step < 1 || $step > 5 || $progress < 0 || $progress > 100) {
             sendJson(['ok' => false, 'error' => 'Nilai current_step (1-5) atau progress_percent (0-100) tidak valid.'], 400);
+        }
+        if ($shuNumber !== '' && !preg_match('/^[A-Za-z0-9\/\-\.\s]{3,60}$/', $shuNumber)) {
+            sendJson(['ok' => false, 'error' => 'Format nomor SHU tidak valid (3-60 karakter huruf, angka, /, -, atau titik).'], 400);
+        }
+
+        $pdo->beginTransaction();
+
+        $existsStmt = $pdo->prepare('SELECT sample_code FROM test_requests WHERE sample_code = :code LIMIT 1');
+        $existsStmt->execute([':code' => $code]);
+        if (!$existsStmt->fetch()) {
+            $pdo->rollBack();
+            sendJson(['ok' => false, 'error' => 'Sampel tidak ditemukan.'], 404);
         }
 
         $stmt = $pdo->prepare(
@@ -202,11 +215,65 @@ try {
             ':code' => $code,
         ]);
 
-        if ($stmt->rowCount() === 0) {
-            sendJson(['ok' => false, 'error' => 'Sampel tidak ditemukan atau tidak ada perubahan.'], 404);
+        if ($shuNumber !== '') {
+            // Pastikan nomor SHU belum dipakai sampel lain
+            $dupShu = $pdo->prepare(
+                'SELECT sample_code FROM shu_certificates
+                 WHERE shu_number = :shu_number AND sample_code <> :sample_code
+                 LIMIT 1'
+            );
+            $dupShu->execute([
+                ':shu_number' => $shuNumber,
+                ':sample_code' => $code,
+            ]);
+            if ($dupShu->fetch()) {
+                $pdo->rollBack();
+                sendJson(['ok' => false, 'error' => "Nomor SHU '{$shuNumber}' sudah digunakan oleh sampel lain."], 409);
+            }
+
+            $existingShu = $pdo->prepare(
+                'SELECT shu_number FROM shu_certificates WHERE sample_code = :code LIMIT 1'
+            );
+            $existingShu->execute([':code' => $code]);
+            $currentShu = $existingShu->fetch();
+
+            if ($currentShu) {
+                $updateShu = $pdo->prepare(
+                    'UPDATE shu_certificates
+                     SET shu_number = :shu_number
+                     WHERE sample_code = :code'
+                );
+                $updateShu->execute([
+                    ':shu_number' => $shuNumber,
+                    ':code' => $code,
+                ]);
+            } else {
+                $qrHash = hash('sha256', $shuNumber . '|' . $code . '|' . bin2hex(random_bytes(8)));
+                $insertShu = $pdo->prepare(
+                    'INSERT INTO shu_certificates
+                        (shu_number, sample_code, qr_verify_hash, issued_date, tech_manager_name, tech_manager_nip)
+                     VALUES
+                        (:shu_number, :sample_code, :qr_hash, :issued_date, :manager_name, :manager_nip)'
+                );
+                $insertShu->execute([
+                    ':shu_number' => $shuNumber,
+                    ':sample_code' => $code,
+                    ':qr_hash' => $qrHash,
+                    ':issued_date' => date('Y-m-d'),
+                    ':manager_name' => 'Dr. Ir. Hendra Wardhana, M.Si.',
+                    ':manager_nip' => '19750412 200003 1 002',
+                ]);
+            }
         }
 
-        sendJson(['ok' => true, 'sample_code' => $code, 'status' => $status]);
+        $pdo->commit();
+
+        sendJson([
+            'ok' => true,
+            'sample_code' => $code,
+            'status' => $status,
+            'shu_number' => $shuNumber !== '' ? $shuNumber : null,
+        ]);
     }
 
     sendJson(['ok' => false, 'error' => 'Method tidak diizinkan.'], 405);

@@ -207,9 +207,168 @@ export interface PhpAdminMessage {
   submittedAt: string;
 }
 
+export interface PhpAdminUser {
+  id: number;
+  username: string;
+  email: string | null;
+  fullName: string;
+  role: 'admin' | 'editor';
+}
+
+export interface PhpAuthStatus {
+  hasAdminUsers: boolean;
+  adminKeyConfigured: boolean;
+  authenticated: boolean;
+  user: PhpAdminUser | null;
+}
+
+export function isPhpSessionToken(credential: string): boolean {
+  return /^lmg_[a-f0-9]{64}$/.test(credential.trim());
+}
+
+export function buildAdminHeaders(
+  credential: string,
+  includeJsonContentType = false
+): Record<string, string> {
+  const headers: Record<string, string> = {};
+  if (includeJsonContentType) {
+    headers['Content-Type'] = 'application/json';
+  }
+  const clean = credential.trim();
+  if (isPhpSessionToken(clean)) {
+    headers['Authorization'] = `Bearer ${clean}`;
+  } else {
+    headers['X-Admin-Key'] = clean;
+  }
+  return headers;
+}
+
+function normalizeAdminUser(raw: unknown): PhpAdminUser | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const u = raw as Record<string, unknown>;
+  return {
+    id: Number(u.id || 0),
+    username: String(u.username || ''),
+    email: u.email ? String(u.email) : null,
+    fullName: String(u.full_name || u.username || 'Admin LEMIGAS'),
+    role: String(u.role || 'admin') === 'editor' ? 'editor' : 'admin',
+  };
+}
+
+export async function fetchPhpAuthStatus(token?: string | null): Promise<PhpAuthStatus> {
+  const headers: Record<string, string> = {};
+  if (token && isPhpSessionToken(token)) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+  const res = await fetch(`${PHP_API_URL}/auth.php?action=status`, { headers });
+  const json = await res.json();
+  if (!res.ok || !json?.ok) {
+    throw new Error(json?.error || `HTTP ${res.status}`);
+  }
+  return {
+    hasAdminUsers: Boolean(json.has_admin_users),
+    adminKeyConfigured: Boolean(json.admin_key_configured),
+    authenticated: Boolean(json.authenticated),
+    user: normalizeAdminUser(json.user),
+  };
+}
+
+export async function setupPhpFirstAdmin(input: {
+  username: string;
+  fullName: string;
+  email?: string;
+  password: string;
+  adminKey?: string;
+}): Promise<{ token: string; expiresAt: string; user: PhpAdminUser }> {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (input.adminKey?.trim()) {
+    headers['X-Admin-Key'] = input.adminKey.trim();
+  }
+  const res = await fetch(`${PHP_API_URL}/auth.php?action=setup`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({
+      username: input.username.trim(),
+      full_name: input.fullName.trim(),
+      email: input.email?.trim() || '',
+      password: input.password,
+      admin_key: input.adminKey?.trim() || '',
+    }),
+  });
+  const json = await res.json();
+  if (!res.ok || !json?.ok || !json.token) {
+    throw new Error(json?.error || `HTTP ${res.status}`);
+  }
+  const user = normalizeAdminUser(json.user);
+  if (!user) throw new Error('Profil admin tidak valid.');
+  return {
+    token: String(json.token),
+    expiresAt: String(json.expires_at || ''),
+    user,
+  };
+}
+
+export async function loginPhpAdmin(
+  username: string,
+  password: string
+): Promise<{ token: string; expiresAt: string; user: PhpAdminUser }> {
+  const res = await fetch(`${PHP_API_URL}/auth.php?action=login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      username: username.trim(),
+      password,
+    }),
+  });
+  const json = await res.json();
+  if (!res.ok || !json?.ok || !json.token) {
+    throw new Error(json?.error || `HTTP ${res.status}`);
+  }
+  const user = normalizeAdminUser(json.user);
+  if (!user) throw new Error('Profil admin tidak valid.');
+  return {
+    token: String(json.token),
+    expiresAt: String(json.expires_at || ''),
+    user,
+  };
+}
+
+export async function logoutPhpAdmin(credential: string): Promise<void> {
+  if (!isPhpApiEnabled || !isPhpSessionToken(credential)) return;
+  try {
+    await fetch(`${PHP_API_URL}/auth.php?action=logout`, {
+      method: 'POST',
+      headers: buildAdminHeaders(credential),
+    });
+  } catch {
+    // Ignore network failures on client logout cleanup
+  }
+}
+
+export async function uploadPhpNewsImage(
+  credential: string,
+  file: File
+): Promise<{ url: string; filename: string }> {
+  const formData = new FormData();
+  formData.append('image', file);
+  const res = await fetch(`${PHP_API_URL}/upload.php`, {
+    method: 'POST',
+    headers: buildAdminHeaders(credential, false),
+    body: formData,
+  });
+  const json = await res.json();
+  if (!res.ok || !json?.ok || !json.url) {
+    throw new Error(json?.error || `HTTP ${res.status}`);
+  }
+  return {
+    url: String(json.url),
+    filename: String(json.filename || ''),
+  };
+}
+
 export async function fetchPhpAdminSamples(adminKey: string): Promise<SampleTracking[]> {
   const res = await fetch(`${PHP_API_URL}/samples.php`, {
-    headers: { 'X-Admin-Key': adminKey },
+    headers: buildAdminHeaders(adminKey),
   });
   const json = await res.json();
   if (!res.ok || !json?.ok || !Array.isArray(json.data)) {
@@ -228,20 +387,19 @@ export async function updatePhpSampleAdmin(
     currentStep: number;
     progressPercent: number;
     notes?: string;
+    shuNumber?: string;
   }
 ): Promise<void> {
   const res = await fetch(`${PHP_API_URL}/samples.php`, {
     method: 'PATCH',
-    headers: {
-      'Content-Type': 'application/json',
-      'X-Admin-Key': adminKey,
-    },
+    headers: buildAdminHeaders(adminKey, true),
     body: JSON.stringify({
       sample_code: input.sampleCode,
       status: input.status,
       current_step: input.currentStep,
       progress_percent: input.progressPercent,
       notes: input.notes || '',
+      shu_number: input.shuNumber || '',
     }),
   });
   const json = await res.json();
@@ -252,7 +410,7 @@ export async function updatePhpSampleAdmin(
 
 export async function fetchPhpAdminMessages(adminKey: string): Promise<PhpAdminMessage[]> {
   const res = await fetch(`${PHP_API_URL}/messages.php`, {
-    headers: { 'X-Admin-Key': adminKey },
+    headers: buildAdminHeaders(adminKey),
   });
   const json = await res.json();
   if (!res.ok || !json?.ok || !Array.isArray(json.data)) {
@@ -276,10 +434,7 @@ export async function updatePhpMessageAdmin(
 ): Promise<void> {
   const res = await fetch(`${PHP_API_URL}/messages.php`, {
     method: 'PATCH',
-    headers: {
-      'Content-Type': 'application/json',
-      'X-Admin-Key': adminKey,
-    },
+    headers: buildAdminHeaders(adminKey, true),
     body: JSON.stringify({ id, status }),
   });
   const json = await res.json();
@@ -298,10 +453,7 @@ export async function updatePhpTariffAdmin(
 ): Promise<void> {
   const res = await fetch(`${PHP_API_URL}/tariffs.php`, {
     method: 'PATCH',
-    headers: {
-      'Content-Type': 'application/json',
-      'X-Admin-Key': adminKey,
-    },
+    headers: buildAdminHeaders(adminKey, true),
     body: JSON.stringify({
       parameter_id: input.parameterId,
       price: input.price,
@@ -329,10 +481,7 @@ export async function createPhpTariffAdmin(
 ): Promise<TestParameter> {
   const res = await fetch(`${PHP_API_URL}/tariffs.php`, {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'X-Admin-Key': adminKey,
-    },
+    headers: buildAdminHeaders(adminKey, true),
     body: JSON.stringify({
       parameter_id: input.id,
       lab_id: input.labId || '',
@@ -368,9 +517,7 @@ export async function deletePhpTariffAdmin(
     `${PHP_API_URL}/tariffs.php?id=${encodeURIComponent(parameterId)}`,
     {
       method: 'DELETE',
-      headers: {
-        'X-Admin-Key': adminKey,
-      },
+      headers: buildAdminHeaders(adminKey),
     }
   );
   const json = await res.json();
@@ -414,10 +561,7 @@ export async function createPhpNewsAdmin(
 ): Promise<NewsItem> {
   const res = await fetch(`${PHP_API_URL}/news.php`, {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'X-Admin-Key': adminKey,
-    },
+    headers: buildAdminHeaders(adminKey, true),
     body: JSON.stringify({
       id: input.id || '',
       title: input.title,
@@ -454,10 +598,7 @@ export async function updatePhpNewsAdmin(
 ): Promise<void> {
   const res = await fetch(`${PHP_API_URL}/news.php`, {
     method: 'PATCH',
-    headers: {
-      'Content-Type': 'application/json',
-      'X-Admin-Key': adminKey,
-    },
+    headers: buildAdminHeaders(adminKey, true),
     body: JSON.stringify({
       id: input.id,
       title: input.title,
@@ -484,7 +625,7 @@ export async function deletePhpNewsAdmin(
     `${PHP_API_URL}/news.php?id=${encodeURIComponent(id)}`,
     {
       method: 'DELETE',
-      headers: { 'X-Admin-Key': adminKey },
+      headers: buildAdminHeaders(adminKey),
     }
   );
   const json = await res.json();
@@ -520,10 +661,7 @@ export async function createPhpPublicationAdmin(
 ): Promise<PublicationItem> {
   const res = await fetch(`${PHP_API_URL}/publications.php`, {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'X-Admin-Key': adminKey,
-    },
+    headers: buildAdminHeaders(adminKey, true),
     body: JSON.stringify({
       id: input.id || '',
       title: input.title,
@@ -560,10 +698,7 @@ export async function updatePhpPublicationAdmin(
 ): Promise<void> {
   const res = await fetch(`${PHP_API_URL}/publications.php`, {
     method: 'PATCH',
-    headers: {
-      'Content-Type': 'application/json',
-      'X-Admin-Key': adminKey,
-    },
+    headers: buildAdminHeaders(adminKey, true),
     body: JSON.stringify({
       id: input.id,
       title: input.title,
@@ -589,7 +724,7 @@ export async function deletePhpPublicationAdmin(
     `${PHP_API_URL}/publications.php?id=${encodeURIComponent(id)}`,
     {
       method: 'DELETE',
-      headers: { 'X-Admin-Key': adminKey },
+      headers: buildAdminHeaders(adminKey),
     }
   );
   const json = await res.json();

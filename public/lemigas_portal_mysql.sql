@@ -657,6 +657,44 @@ JOIN `laboratories` l ON l.`id` = tp.`lab_id`
 ORDER BY l.`division`, l.`name`, tp.`id`;
 
 -- ============================================================================
+-- TABEL AUTENTIKASI ADMIN, SESI BEARER, & RATE LIMIT LOGIN
+-- ============================================================================
+
+CREATE TABLE IF NOT EXISTS `admin_users` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `username` VARCHAR(50) NOT NULL,
+  `email` VARCHAR(120) DEFAULT NULL,
+  `full_name` VARCHAR(120) NOT NULL,
+  `password_hash` VARCHAR(255) NOT NULL,
+  `role` ENUM('admin', 'editor') NOT NULL DEFAULT 'admin',
+  `is_active` TINYINT(1) NOT NULL DEFAULT 1,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_admin_username` (`username`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `admin_sessions` (
+  `token_hash` CHAR(64) NOT NULL,
+  `admin_id` INT UNSIGNED NOT NULL,
+  `expires_at` DATETIME NOT NULL,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `last_seen_at` DATETIME NOT NULL,
+  PRIMARY KEY (`token_hash`),
+  KEY `idx_admin_sessions_expires` (`expires_at`),
+  CONSTRAINT `fk_admin_sessions_user`
+    FOREIGN KEY (`admin_id`) REFERENCES `admin_users` (`id`)
+    ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `admin_login_attempts` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `ip_address` VARCHAR(45) NOT NULL,
+  `attempted_at` DATETIME NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_login_attempts_ip_time` (`ip_address`, `attempted_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============================================================================
 -- SELESAI — SILAKAN JALANKAN CONTOH QUERY DI BAWAH UNTUK MEMVERIFIKASI:
 --   SELECT * FROM v_sample_tracking_summary;
 --   SELECT * FROM v_publication_with_authors;

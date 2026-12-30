@@ -8,6 +8,7 @@ import {
   Save,
   Search,
   Trash2,
+  Upload,
   X,
 } from 'lucide-react';
 import { NewsItem } from '../../types';
@@ -16,6 +17,7 @@ import {
   deletePhpNewsAdmin,
   isPhpApiEnabled,
   updatePhpNewsAdmin,
+  uploadPhpNewsImage,
 } from '../../utils/phpApiService';
 import { exportNewsCsv, exportNewsPdf } from '../../utils/exportReports';
 import { usePortalData } from '../../context/PortalDataContext';
@@ -66,6 +68,7 @@ export const AdminNewsPanel: React.FC<AdminNewsPanelProps> = ({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
+  const [uploadingImage, setUploadingImage] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   const filteredNews = useMemo(() => {
@@ -109,6 +112,51 @@ export const AdminNewsPanel: React.FC<AdminNewsPanelProps> = ({
   const closeForm = () => {
     setShowForm(false);
     setEditingId(null);
+  };
+
+  const handleUploadImageFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || !isPhpApiEnabled || !activeAdminKey) return;
+
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      showNotice(
+        'error',
+        isEn
+          ? 'Only JPG, PNG, or WebP images are supported.'
+          : 'Hanya gambar format JPG, PNG, atau WebP yang didukung.'
+      );
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      showNotice(
+        'error',
+        isEn
+          ? 'Maximum image file size is 2 MB.'
+          : 'Ukuran file gambar maksimal 2 MB.'
+      );
+      return;
+    }
+
+    setUploadingImage(true);
+    try {
+      const uploaded = await uploadPhpNewsImage(activeAdminKey, file);
+      setForm((prev) => ({ ...prev, image: uploaded.url }));
+      showNotice(
+        'success',
+        isEn
+          ? 'Image uploaded successfully.'
+          : 'Gambar berita berhasil diunggah ke server.'
+      );
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      showNotice(
+        'error',
+        isEn ? `Failed to upload image: ${msg}` : `Gagal mengunggah gambar: ${msg}`
+      );
+    } finally {
+      setUploadingImage(false);
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -397,18 +445,59 @@ export const AdminNewsPanel: React.FC<AdminNewsPanelProps> = ({
             </div>
           </div>
 
-          <div>
-            <label className="block text-[11px] font-bold text-slate-600 mb-1">
-              {isEn ? 'Image URL (optional)' : 'URL Gambar Thumbnail (opsional)'}
+          <div className="space-y-2">
+            <label className="block text-[11px] font-bold text-slate-600">
+              {isEn ? 'Thumbnail Image (URL or Upload)' : 'Gambar Thumbnail (URL atau Unggah)'}
             </label>
-            <input
-              type="text"
-              maxLength={255}
-              value={form.image}
-              onChange={(e) => setForm({ ...form, image: e.target.value })}
-              placeholder="/images/... atau https://..."
-              className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500"
-            />
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                type="text"
+                maxLength={255}
+                value={form.image}
+                onChange={(e) => setForm({ ...form, image: e.target.value })}
+                placeholder="/images/... atau https://..."
+                className="flex-1 min-w-[200px] px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500"
+              />
+              <label
+                className={`px-3 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 border cursor-pointer shrink-0 ${
+                  uploadingImage
+                    ? 'bg-slate-200 border-slate-300 text-slate-500 pointer-events-none'
+                    : 'bg-white border-amber-300 hover:bg-amber-50 text-amber-900'
+                }`}
+              >
+                <Upload className="w-3.5 h-3.5" />
+                <span>
+                  {uploadingImage
+                    ? isEn
+                      ? 'Uploading...'
+                      : 'Mengunggah...'
+                    : isEn
+                    ? 'Upload JPG/PNG/WebP'
+                    : 'Unggah Gambar'}
+                </span>
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={(e) => void handleUploadImageFile(e)}
+                  disabled={uploadingImage}
+                  className="hidden"
+                />
+              </label>
+            </div>
+            <div className="flex items-center gap-3 pt-1">
+              {form.image && /^(\/|https?:\/\/)/i.test(form.image.trim()) && (
+                <img
+                  src={form.image.trim()}
+                  alt={isEn ? 'News thumbnail preview' : 'Pratinjau gambar berita'}
+                  className="w-24 h-14 object-cover rounded-lg border border-slate-200 bg-slate-100"
+                />
+              )}
+              <span className="text-[11px] text-slate-500">
+                {isEn
+                  ? 'Max 2 MB • JPG, PNG, or WebP'
+                  : 'Maksimal 2 MB • Format JPG, PNG, atau WebP'}
+              </span>
+            </div>
           </div>
 
           <div>

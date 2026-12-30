@@ -41,14 +41,20 @@ import {
 } from '../utils/firestoreService';
 import {
   PhpAdminMessage,
+  PhpAdminUser,
+  PhpAuthStatus,
   createPhpTariffAdmin,
   deletePhpTariffAdmin,
   fetchPhpAdminMessages,
   fetchPhpAdminSamples,
+  fetchPhpAuthStatus,
   fetchPhpNews,
   fetchPhpPublications,
   fetchPhpTariffs,
   isPhpApiEnabled,
+  loginPhpAdmin,
+  logoutPhpAdmin,
+  setupPhpFirstAdmin,
   updatePhpMessageAdmin,
   updatePhpSampleAdmin,
   updatePhpTariffAdmin,
@@ -182,9 +188,19 @@ export const AdminDashboardSection: React.FC = () => {
   const isEn = lang === 'EN';
   const { user, authReady, isAdmin, signInWithGoogle, signingIn, signOutUser } = useAuth();
 
-  // In-memory ONLY admin key for local PHP+MySQL mode (never persisted to browser storage)
+  // In-memory ONLY session token or legacy admin key (never persisted to browser storage)
   const [adminKeyInput, setAdminKeyInput] = useState('');
   const [activeAdminKey, setActiveAdminKey] = useState<string | null>(null);
+  const [currentPhpUser, setCurrentPhpUser] = useState<PhpAdminUser | null>(null);
+  const [phpAuthStatus, setPhpAuthStatus] = useState<PhpAuthStatus | null>(null);
+  const [checkingPhpStatus, setCheckingPhpStatus] = useState<boolean>(isPhpApiEnabled);
+  const [phpLoginMode, setPhpLoginMode] = useState<'account' | 'key'>('account');
+  const [loginUsername, setLoginUsername] = useState('');
+  const [loginPassword, setLoginPassword] = useState('');
+  const [setupFullName, setSetupFullName] = useState('');
+  const [setupEmail, setSetupEmail] = useState('');
+  const [setupConfirmPassword, setSetupConfirmPassword] = useState('');
+  const [setupServerKey, setSetupServerKey] = useState('');
   const [verifyingKey, setVerifyingKey] = useState(false);
   const [authGateError, setAuthGateError] = useState<string | null>(null);
 
@@ -315,6 +331,140 @@ export const AdminDashboardSection: React.FC = () => {
     }
   }, [isEn]);
 
+  useEffect(() => {
+    if (!isPhpApiEnabled) return;
+    let active = true;
+    setCheckingPhpStatus(true);
+    fetchPhpAuthStatus()
+      .then((status) => {
+        if (!active) return;
+        setPhpAuthStatus(status);
+      })
+      .catch(() => {
+        if (!active) return;
+        // Fallback smoothly to key tab if auth.php has not been copied to XAMPP yet
+        setPhpAuthStatus(null);
+      })
+      .finally(() => {
+        if (active) setCheckingPhpStatus(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const hydratePhpAdminWorkspace = async (credential: string) => {
+    const [sampleRows, msgRows, tariffRows, newsRows, pubRows] = await Promise.all([
+      fetchPhpAdminSamples(credential),
+      fetchPhpAdminMessages(credential),
+      fetchPhpTariffs(),
+      fetchPhpNews().catch(() => NEWS_DATA),
+      fetchPhpPublications().catch(() => PUBLICATIONS_DATA),
+    ]);
+    setSamples(sampleRows);
+    setMessages(mapPhpMessages(msgRows));
+    setTariffs(tariffRows);
+    setNewsItems(newsRows);
+    setPublications(pubRows);
+    setTariffDrafts(
+      tariffRows.reduce<Record<string, TariffDraft>>((acc, item) => {
+        acc[item.id] = {
+          price: String(item.price),
+          durationDays: String(item.durationDays),
+        };
+        return acc;
+      }, {})
+    );
+  };
+
+  const handlePhpAccountLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!loginUsername.trim() || !loginPassword) {
+      setAuthGateError(
+        isEn
+          ? 'Username and password are required.'
+          : 'Username dan password wajib diisi.'
+      );
+      return;
+    }
+
+    setVerifyingKey(true);
+    setAuthGateError(null);
+    try {
+      const result = await loginPhpAdmin(loginUsername.trim(), loginPassword);
+      setActiveAdminKey(result.token);
+      setCurrentPhpUser(result.user);
+      setLoginPassword('');
+      await hydratePhpAdminWorkspace(result.token);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      setAuthGateError(msg);
+    } finally {
+      setVerifyingKey(false);
+    }
+  };
+
+  const handlePhpFirstAdminSetup = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (loginUsername.trim().length < 3 || setupFullName.trim().length < 2) {
+      setAuthGateError(
+        isEn
+          ? 'Enter a valid username (min 3 chars) and full name.'
+          : 'Masukkan username (min. 3 karakter) dan nama lengkap.'
+      );
+      return;
+    }
+    if (loginPassword.length < 10) {
+      setAuthGateError(
+        isEn
+          ? 'Admin password must be at least 10 characters.'
+          : 'Password admin minimal 10 karakter.'
+      );
+      return;
+    }
+    if (loginPassword !== setupConfirmPassword) {
+      setAuthGateError(
+        isEn
+          ? 'Password confirmation does not match.'
+          : 'Konfirmasi password tidak cocok.'
+      );
+      return;
+    }
+
+    setVerifyingKey(true);
+    setAuthGateError(null);
+    try {
+      const result = await setupPhpFirstAdmin({
+        username: loginUsername.trim(),
+        fullName: setupFullName.trim(),
+        email: setupEmail.trim(),
+        password: loginPassword,
+        adminKey: setupServerKey.trim() || undefined,
+      });
+      setActiveAdminKey(result.token);
+      setCurrentPhpUser(result.user);
+      setPhpAuthStatus((prev) =>
+        prev
+          ? { ...prev, hasAdminUsers: true, authenticated: true, user: result.user }
+          : {
+              hasAdminUsers: true,
+              adminKeyConfigured: false,
+              authenticated: true,
+              user: result.user,
+            }
+      );
+      setLoginPassword('');
+      setSetupConfirmPassword('');
+      setSetupServerKey('');
+      await hydratePhpAdminWorkspace(result.token);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      setAuthGateError(msg);
+    } finally {
+      setVerifyingKey(false);
+    }
+  };
+
   const handleUnlockPhpAdmin = async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = adminKeyInput.trim();
@@ -330,30 +480,10 @@ export const AdminDashboardSection: React.FC = () => {
     setVerifyingKey(true);
     setAuthGateError(null);
     try {
-      const sampleRows = await fetchPhpAdminSamples(trimmed);
+      await hydratePhpAdminWorkspace(trimmed);
       setActiveAdminKey(trimmed);
+      setCurrentPhpUser(null);
       setAdminKeyInput('');
-      setSamples(sampleRows);
-      // Fetch remaining admin datasets after key succeeds
-      const [msgRows, tariffRows, newsRows, pubRows] = await Promise.all([
-        fetchPhpAdminMessages(trimmed),
-        fetchPhpTariffs(),
-        fetchPhpNews().catch(() => NEWS_DATA),
-        fetchPhpPublications().catch(() => PUBLICATIONS_DATA),
-      ]);
-      setMessages(mapPhpMessages(msgRows));
-      setTariffs(tariffRows);
-      setNewsItems(newsRows);
-      setPublications(pubRows);
-      setTariffDrafts(
-        tariffRows.reduce<Record<string, TariffDraft>>((acc, item) => {
-          acc[item.id] = {
-            price: String(item.price),
-            durationDays: String(item.durationDays),
-          };
-          return acc;
-        }, {})
-      );
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       setAuthGateError(
@@ -376,7 +506,11 @@ export const AdminDashboardSection: React.FC = () => {
 
   const handleLockSession = () => {
     if (isPhpApiEnabled) {
+      if (activeAdminKey) {
+        void logoutPhpAdmin(activeAdminKey);
+      }
       setActiveAdminKey(null);
+      setCurrentPhpUser(null);
       setSamples([]);
       setMessages([]);
       setNotice(null);
@@ -419,6 +553,7 @@ export const AdminDashboardSection: React.FC = () => {
           currentStep: cleanStep,
           progressPercent: cleanProgress,
           notes: sampleDraft.notes.trim(),
+          shuNumber: sampleDraft.shuNumber.trim(),
         });
       } else {
         await updateSampleAdmin({
@@ -763,8 +898,11 @@ export const AdminDashboardSection: React.FC = () => {
     };
   }, [samples, messages, tariffs]);
 
-  // 1. Auth Gate for PHP + MySQL Mode
+  // 1. Auth Gate for PHP + MySQL Mode (Account Login / First-Run Setup / Legacy Server Key)
   if (isPhpApiEnabled && !activeAdminKey) {
+    const isFirstRunSetup = Boolean(phpAuthStatus && !phpAuthStatus.hasAdminUsers);
+    const activeMode: 'account' | 'key' = phpAuthStatus ? phpLoginMode : 'key';
+
     return (
       <section className="py-12 px-4 sm:px-8 bg-slate-50 min-h-[60vh]">
         <div className="max-w-lg mx-auto bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
@@ -778,68 +916,320 @@ export const AdminDashboardSection: React.FC = () => {
               </h2>
               <p className="text-xs text-slate-300">
                 {isEn
-                  ? 'Key is held in memory only and cleared on refresh.'
-                  : 'Kunci hanya disimpan sementara di memori sesi browser ini.'}
+                  ? 'Authenticated via server-verified Bearer session in memory only.'
+                  : 'Terlindungi sesi terverifikasi di server dan hanya disimpan sementara di memori.'}
               </p>
             </div>
           </div>
 
-          <form onSubmit={handleUnlockPhpAdmin} className="p-6 space-y-4">
-            <div>
-              <label
-                htmlFor="php-admin-key"
-                className="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wide"
-              >
-                {isEn ? 'Server Admin Key (X-Admin-Key)' : 'Kunci Admin Server (X-Admin-Key)'}
-              </label>
-              <input
-                id="php-admin-key"
-                type="password"
-                autoComplete="off"
-                value={adminKeyInput}
-                onChange={(e) => {
-                  setAdminKeyInput(e.target.value);
-                  setAuthGateError(null);
-                }}
-                placeholder={
-                  isEn
-                    ? 'Enter API_ADMIN_KEY from your local .env'
-                    : 'Masukkan API_ADMIN_KEY dari file .env lokal'
-                }
-                className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500"
-              />
+          {checkingPhpStatus ? (
+            <div className="p-8 text-center text-xs sm:text-sm text-slate-500">
+              {isEn ? 'Checking authentication mode...' : 'Memeriksa status keamanan server...'}
             </div>
+          ) : (
+            <div className="p-6 space-y-5">
+              {phpAuthStatus && (
+                <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-100">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPhpLoginMode('account');
+                      setAuthGateError(null);
+                    }}
+                    className={`py-2 px-3 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                      activeMode === 'account'
+                        ? 'bg-neutral-900 text-[#FFE100] shadow-xs'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    {isFirstRunSetup
+                      ? isEn
+                        ? 'Create First Admin'
+                        : 'Buat Akun Admin'
+                      : isEn
+                      ? 'Admin Account'
+                      : 'Akun Admin'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPhpLoginMode('key');
+                      setAuthGateError(null);
+                    }}
+                    className={`py-2 px-3 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                      activeMode === 'key'
+                        ? 'bg-neutral-900 text-[#FFE100] shadow-xs'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    {isEn ? 'Server Key' : 'Kunci Server'}
+                  </button>
+                </div>
+              )}
 
-            {authGateError && (
-              <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-800 flex items-start gap-2">
-                <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
-                <span>{authGateError}</span>
-              </div>
-            )}
+              {activeMode === 'account' && isFirstRunSetup ? (
+                <form onSubmit={handlePhpFirstAdminSetup} className="space-y-3.5">
+                  <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
+                    {isEn
+                      ? 'No admin account exists yet. Create the first administrator account now—this setup form locks automatically afterwards.'
+                      : 'Belum ada akun admin di database. Buat akun administrator pertama Anda sekarang; form ini akan otomatis terkunci setelah selesai.'}
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-700 mb-1 uppercase">
+                        Username *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        minLength={3}
+                        maxLength={50}
+                        autoComplete="username"
+                        value={loginUsername}
+                        onChange={(e) => {
+                          setLoginUsername(e.target.value);
+                          setAuthGateError(null);
+                        }}
+                        placeholder="admin.lemigas"
+                        className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-700 mb-1 uppercase">
+                        {isEn ? 'Full Name *' : 'Nama Lengkap *'}
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        maxLength={120}
+                        value={setupFullName}
+                        onChange={(e) => setSetupFullName(e.target.value)}
+                        placeholder="Administrator PILT"
+                        className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1 uppercase">
+                      Email ({isEn ? 'Optional' : 'Opsional'})
+                    </label>
+                    <input
+                      type="email"
+                      maxLength={120}
+                      value={setupEmail}
+                      onChange={(e) => setSetupEmail(e.target.value)}
+                      placeholder="admin@lemigas.esdm.go.id"
+                      className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500"
+                    />
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-700 mb-1 uppercase">
+                        Password (min. 10) *
+                      </label>
+                      <input
+                        type="password"
+                        required
+                        minLength={10}
+                        autoComplete="new-password"
+                        value={loginPassword}
+                        onChange={(e) => {
+                          setLoginPassword(e.target.value);
+                          setAuthGateError(null);
+                        }}
+                        className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-700 mb-1 uppercase">
+                        {isEn ? 'Confirm Password *' : 'Konfirmasi Password *'}
+                      </label>
+                      <input
+                        type="password"
+                        required
+                        minLength={10}
+                        autoComplete="new-password"
+                        value={setupConfirmPassword}
+                        onChange={(e) => setSetupConfirmPassword(e.target.value)}
+                        className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500"
+                      />
+                    </div>
+                  </div>
+                  {phpAuthStatus?.adminKeyConfigured && (
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-700 mb-1 uppercase">
+                        {isEn
+                          ? 'Server Verification Key (API_ADMIN_KEY) *'
+                          : 'Kunci Verifikasi Server (API_ADMIN_KEY) *'}
+                      </label>
+                      <input
+                        type="password"
+                        required
+                        autoComplete="off"
+                        value={setupServerKey}
+                        onChange={(e) => setSetupServerKey(e.target.value)}
+                        placeholder={
+                          isEn
+                            ? 'Required to claim first admin account'
+                            : 'Wajib diisi untuk aktivasi admin pertama'
+                        }
+                        className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500"
+                      />
+                    </div>
+                  )}
 
-            <button
-              type="submit"
-              disabled={verifyingKey}
-              className="w-full py-2.5 px-4 bg-[#FFE100] hover:bg-amber-400 disabled:opacity-60 text-neutral-950 font-extrabold text-sm rounded-lg transition-colors flex items-center justify-center gap-2 cursor-pointer"
-            >
-              <ShieldCheck className="w-4 h-4" />
-              <span>
-                {verifyingKey
-                  ? isEn
-                    ? 'Verifying...'
-                    : 'Memverifikasi...'
-                  : isEn
-                  ? 'Unlock Admin Dashboard'
-                  : 'Buka Dashboard Admin'}
-              </span>
-            </button>
+                  {authGateError && (
+                    <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-800 flex items-start gap-2">
+                      <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
+                      <span>{authGateError}</span>
+                    </div>
+                  )}
 
-            <p className="text-[11px] text-slate-500 leading-relaxed">
-              {isEn
-                ? 'Active database: Local MySQL via PHP REST API. The key is never saved to localStorage or sessionStorage.'
-                : 'Mode aktif: MySQL lokal melalui PHP REST API. Kunci tidak pernah disimpan di localStorage maupun sessionStorage.'}
-            </p>
-          </form>
+                  <button
+                    type="submit"
+                    disabled={verifyingKey}
+                    className="w-full py-2.5 px-4 bg-[#FFE100] hover:bg-amber-400 disabled:opacity-60 text-neutral-950 font-extrabold text-sm rounded-lg transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <ShieldCheck className="w-4 h-4" />
+                    <span>
+                      {verifyingKey
+                        ? isEn
+                          ? 'Creating Account...'
+                          : 'Membuat Akun...'
+                        : isEn
+                        ? 'Create Admin Account & Sign In'
+                        : 'Buat Akun Admin & Masuk'}
+                    </span>
+                  </button>
+                </form>
+              ) : activeMode === 'account' ? (
+                <form onSubmit={handlePhpAccountLogin} className="space-y-4">
+                  <div>
+                    <label
+                      htmlFor="php-admin-username"
+                      className="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wide"
+                    >
+                      Username
+                    </label>
+                    <input
+                      id="php-admin-username"
+                      type="text"
+                      required
+                      autoComplete="username"
+                      value={loginUsername}
+                      onChange={(e) => {
+                        setLoginUsername(e.target.value);
+                        setAuthGateError(null);
+                      }}
+                      placeholder="admin.lemigas"
+                      className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="php-admin-password"
+                      className="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wide"
+                    >
+                      Password
+                    </label>
+                    <input
+                      id="php-admin-password"
+                      type="password"
+                      required
+                      autoComplete="current-password"
+                      value={loginPassword}
+                      onChange={(e) => {
+                        setLoginPassword(e.target.value);
+                        setAuthGateError(null);
+                      }}
+                      className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500"
+                    />
+                  </div>
+
+                  {authGateError && (
+                    <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-800 flex items-start gap-2">
+                      <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
+                      <span>{authGateError}</span>
+                    </div>
+                  )}
+
+                  <button
+                    type="submit"
+                    disabled={verifyingKey}
+                    className="w-full py-2.5 px-4 bg-[#FFE100] hover:bg-amber-400 disabled:opacity-60 text-neutral-950 font-extrabold text-sm rounded-lg transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <LogIn className="w-4 h-4" />
+                    <span>
+                      {verifyingKey
+                        ? isEn
+                          ? 'Signing in...'
+                          : 'Memverifikasi...'
+                        : isEn
+                        ? 'Sign In to Dashboard'
+                        : 'Masuk ke Dashboard'}
+                    </span>
+                  </button>
+                </form>
+              ) : (
+                <form onSubmit={handleUnlockPhpAdmin} className="space-y-4">
+                  <div>
+                    <label
+                      htmlFor="php-admin-key"
+                      className="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wide"
+                    >
+                      {isEn ? 'Server Admin Key (X-Admin-Key)' : 'Kunci Admin Server (X-Admin-Key)'}
+                    </label>
+                    <input
+                      id="php-admin-key"
+                      type="password"
+                      autoComplete="off"
+                      value={adminKeyInput}
+                      onChange={(e) => {
+                        setAdminKeyInput(e.target.value);
+                        setAuthGateError(null);
+                      }}
+                      placeholder={
+                        isEn
+                          ? 'Enter API_ADMIN_KEY from your local .env'
+                          : 'Masukkan API_ADMIN_KEY dari file .env lokal'
+                      }
+                      className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500"
+                    />
+                  </div>
+
+                  {authGateError && (
+                    <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-800 flex items-start gap-2">
+                      <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
+                      <span>{authGateError}</span>
+                    </div>
+                  )}
+
+                  <button
+                    type="submit"
+                    disabled={verifyingKey}
+                    className="w-full py-2.5 px-4 bg-[#FFE100] hover:bg-amber-400 disabled:opacity-60 text-neutral-950 font-extrabold text-sm rounded-lg transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <ShieldCheck className="w-4 h-4" />
+                    <span>
+                      {verifyingKey
+                        ? isEn
+                          ? 'Verifying...'
+                          : 'Memverifikasi...'
+                        : isEn
+                        ? 'Unlock Admin Dashboard'
+                        : 'Buka Dashboard Admin'}
+                    </span>
+                  </button>
+                </form>
+              )}
+
+              <p className="text-[11px] text-slate-500 leading-relaxed">
+                {isEn
+                  ? 'Active database: Local MySQL via PHP REST API. Passwords are hashed on the server and session tokens are never stored in localStorage or sessionStorage.'
+                  : 'Mode aktif: MySQL lokal melalui PHP REST API. Password di-hash di server dan token sesi tidak pernah disimpan di localStorage maupun sessionStorage.'}
+              </p>
+            </div>
+          )}
         </div>
       </section>
     );
@@ -966,7 +1356,9 @@ export const AdminDashboardSection: React.FC = () => {
               </div>
               <p className="text-xs text-slate-500 truncate">
                 {isPhpApiEnabled
-                  ? isEn
+                  ? currentPhpUser
+                    ? `${isEn ? 'Signed in as' : 'Masuk sebagai'} ${currentPhpUser.fullName} (@${currentPhpUser.username})`
+                    : isEn
                     ? 'Authenticated via in-memory X-Admin-Key'
                     : 'Terautentikasi via kunci sesi X-Admin-Key (sementara di memori)'
                   : `${isEn ? 'Signed in as' : 'Masuk sebagai'} ${user?.email || '-'}`}
@@ -1357,26 +1749,24 @@ export const AdminDashboardSection: React.FC = () => {
                               />
                             </div>
 
-                            {!isPhpApiEnabled && (
-                              <div>
-                                <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                                  {isEn ? 'SHU Number (Optional)' : 'Nomor SHU (Opsional)'}
-                                </label>
-                                <input
-                                  type="text"
-                                  maxLength={64}
-                                  value={sampleDraft.shuNumber}
-                                  onChange={(e) =>
-                                    setSampleDraft({
-                                      ...sampleDraft,
-                                      shuNumber: e.target.value,
-                                    })
-                                  }
-                                  placeholder="SHU/LMG/2026/..."
-                                  className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500"
-                                />
-                              </div>
-                            )}
+                            <div>
+                              <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                                {isEn ? 'SHU Number (Optional)' : 'Nomor SHU (Opsional)'}
+                              </label>
+                              <input
+                                type="text"
+                                maxLength={60}
+                                value={sampleDraft.shuNumber}
+                                onChange={(e) =>
+                                  setSampleDraft({
+                                    ...sampleDraft,
+                                    shuNumber: e.target.value,
+                                  })
+                                }
+                                placeholder="SHU/LMG/2026/..."
+                                className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500"
+                              />
+                            </div>
                           </div>
 
                           <div>
