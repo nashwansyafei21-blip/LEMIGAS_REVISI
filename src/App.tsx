@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { Suspense, lazy, useState, useEffect } from 'react';
 import { 
   Building2, 
   ChevronRight, 
@@ -26,18 +26,39 @@ import {
 } from 'lucide-react';
 import { Header } from './components/Header';
 import { HomeEsdmView } from './components/HomeEsdmView';
-import { PiltTrackingSection } from './components/PiltTrackingSection';
-import { ServicesSection } from './components/ServicesSection';
-import { LaboratoriesSection } from './components/LaboratoriesSection';
-import { TarifCalculatorSection } from './components/TarifCalculatorSection';
-import { NewsSection } from './components/NewsSection';
-import { PublicationsSection } from './components/PublicationsSection';
-import { ProfilSection } from './components/ProfilSection';
-import { PpidSection } from './components/PpidSection';
-import { AdminDashboardSection } from './components/AdminDashboardSection';
 import { Footer } from './components/Footer';
-import { ShuModal } from './components/ShuModal';
 import { WhatsAppWidget } from './components/WhatsAppWidget';
+
+const PiltTrackingSection = lazy(() =>
+  import('./components/PiltTrackingSection').then((m) => ({ default: m.PiltTrackingSection }))
+);
+const ServicesSection = lazy(() =>
+  import('./components/ServicesSection').then((m) => ({ default: m.ServicesSection }))
+);
+const LaboratoriesSection = lazy(() =>
+  import('./components/LaboratoriesSection').then((m) => ({ default: m.LaboratoriesSection }))
+);
+const TarifCalculatorSection = lazy(() =>
+  import('./components/TarifCalculatorSection').then((m) => ({ default: m.TarifCalculatorSection }))
+);
+const NewsSection = lazy(() =>
+  import('./components/NewsSection').then((m) => ({ default: m.NewsSection }))
+);
+const PublicationsSection = lazy(() =>
+  import('./components/PublicationsSection').then((m) => ({ default: m.PublicationsSection }))
+);
+const ProfilSection = lazy(() =>
+  import('./components/ProfilSection').then((m) => ({ default: m.ProfilSection }))
+);
+const PpidSection = lazy(() =>
+  import('./components/PpidSection').then((m) => ({ default: m.PpidSection }))
+);
+const AdminDashboardSection = lazy(() =>
+  import('./components/AdminDashboardSection').then((m) => ({ default: m.AdminDashboardSection }))
+);
+const ShuModal = lazy(() =>
+  import('./components/ShuModal').then((m) => ({ default: m.ShuModal }))
+);
 import { MOCK_SAMPLES } from './data/lemigasData';
 import { LanguageContext } from './context/LanguageContext';
 import { AuthProvider } from './context/AuthContext';
@@ -215,6 +236,13 @@ export default function App() {
 
         {/* Main Content Area */}
         <main className="flex-1">
+          <Suspense
+            fallback={
+              <div className="py-20 px-4 text-center text-xs sm:text-sm font-semibold text-slate-500">
+                {lang === 'EN' ? 'Loading page...' : 'Memuat halaman...'}
+              </div>
+            }
+          >
           {/* Render for Tab: BERANDA (ESDM-style Homepage) */}
           {currentTab === 'beranda' && (
             <HomeEsdmView
@@ -506,6 +534,7 @@ export default function App() {
               <AdminDashboardSection />
             </div>
           )}
+          </Suspense>
         </main>
 
         {/* Quick Sample Tracker on larger viewports + Official WhatsApp PILT Widget */}
@@ -524,10 +553,12 @@ export default function App() {
 
         {/* Official Certificate of Analysis (SHU) Modal */}
         {isShuModalOpen && (
-          <ShuModal
-            sample={shuSampleData}
-            onClose={() => setIsShuModalOpen(false)}
-          />
+          <Suspense fallback={null}>
+            <ShuModal
+              sample={shuSampleData}
+              onClose={() => setIsShuModalOpen(false)}
+            />
+          </Suspense>
         )}
 
         {/* 11. Government Footer */}

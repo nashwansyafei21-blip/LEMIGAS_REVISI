@@ -1,4 +1,4 @@
-import { jsPDF } from 'jspdf';
+import type { jsPDF } from 'jspdf';
 import { NewsItem, PublicationItem, SampleTracking, TestParameter } from '../types';
 
 export interface ExportMessageRow {
@@ -105,7 +105,7 @@ function drawLandscapeReportFooter(doc: jsPDF, footerNote: string, lang: 'ID' | 
   }
 }
 
-function downloadTableReportPdf(params: {
+async function downloadTableReportPdf(params: {
   fileName: string;
   title: string;
   subtitle: string;
@@ -113,8 +113,9 @@ function downloadTableReportPdf(params: {
   rows: string[][];
   lang: 'ID' | 'EN';
   footerNote: string;
-}): void {
-  const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'landscape' });
+}): Promise<void> {
+  const { jsPDF: JsPdfCtor } = await import('jspdf');
+  const doc = new JsPdfCtor({ unit: 'mm', format: 'a4', orientation: 'landscape' });
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();
   const startX = 12;
@@ -233,9 +234,9 @@ export function exportSamplesCsv(samples: SampleTracking[]): void {
   );
 }
 
-export function exportSamplesPdf(samples: SampleTracking[], lang: 'ID' | 'EN'): void {
+export async function exportSamplesPdf(samples: SampleTracking[], lang: 'ID' | 'EN'): Promise<void> {
   const isEn = lang === 'EN';
-  downloadTableReportPdf({
+  await downloadTableReportPdf({
     fileName: `LEMIGAS_Laporan_Sampel_PILT_${fileDateSlug()}.pdf`,
     title: isEn ? 'PILT SAMPLE TRACKING REPORT' : 'LAPORAN REKAPITULASI SAMPEL PILT',
     subtitle: `${isEn ? 'Generated' : 'Dicetak'}: ${reportTimestamp(lang)}  |  ${samples.length} ${isEn ? 'records' : 'data'}`,
@@ -280,9 +281,9 @@ export function exportMessagesCsv(messages: ExportMessageRow[]): void {
   );
 }
 
-export function exportMessagesPdf(messages: ExportMessageRow[], lang: 'ID' | 'EN'): void {
+export async function exportMessagesPdf(messages: ExportMessageRow[], lang: 'ID' | 'EN'): Promise<void> {
   const isEn = lang === 'EN';
-  downloadTableReportPdf({
+  await downloadTableReportPdf({
     fileName: `LEMIGAS_Laporan_Pesan_PPID_${fileDateSlug()}.pdf`,
     title: isEn ? 'PPID CONSULTATION MESSAGES REPORT' : 'LAPORAN PESAN KONSULTASI PPID',
     subtitle: `${isEn ? 'Generated' : 'Dicetak'}: ${reportTimestamp(lang)}  |  ${messages.length} ${isEn ? 'messages' : 'pesan'}`,
@@ -323,9 +324,9 @@ export function exportTariffsCsv(tariffs: TestParameter[]): void {
   );
 }
 
-export function exportTariffsPdf(tariffs: TestParameter[], lang: 'ID' | 'EN'): void {
+export async function exportTariffsPdf(tariffs: TestParameter[], lang: 'ID' | 'EN'): Promise<void> {
   const isEn = lang === 'EN';
-  downloadTableReportPdf({
+  await downloadTableReportPdf({
     fileName: `LEMIGAS_Katalog_Tarif_BLU_${fileDateSlug()}.pdf`,
     title: isEn ? 'BLU SERVICE TARIFF CATALOG (PMK 171)' : 'KATALOG TARIF LAYANAN BLU (PMK 171)',
     subtitle: `${isEn ? 'Generated' : 'Dicetak'}: ${reportTimestamp(lang)}  |  ${tariffs.length} ${isEn ? 'parameters' : 'parameter'}`,
@@ -368,9 +369,9 @@ export function exportNewsCsv(articles: NewsItem[]): void {
   );
 }
 
-export function exportNewsPdf(articles: NewsItem[], lang: 'ID' | 'EN'): void {
+export async function exportNewsPdf(articles: NewsItem[], lang: 'ID' | 'EN'): Promise<void> {
   const isEn = lang === 'EN';
-  downloadTableReportPdf({
+  await downloadTableReportPdf({
     fileName: `LEMIGAS_Laporan_Berita_${fileDateSlug()}.pdf`,
     title: isEn ? 'NEWS & PRESS RELEASES REPORT' : 'LAPORAN BERITA & SIARAN PERS LEMIGAS',
     subtitle: `${isEn ? 'Generated' : 'Dicetak'}: ${reportTimestamp(lang)}  |  ${articles.length} ${isEn ? 'articles' : 'artikel'}`,
@@ -405,9 +406,9 @@ export function exportPublicationsCsv(pubs: PublicationItem[]): void {
   );
 }
 
-export function exportPublicationsPdf(pubs: PublicationItem[], lang: 'ID' | 'EN'): void {
+export async function exportPublicationsPdf(pubs: PublicationItem[], lang: 'ID' | 'EN'): Promise<void> {
   const isEn = lang === 'EN';
-  downloadTableReportPdf({
+  await downloadTableReportPdf({
     fileName: `LEMIGAS_Laporan_Publikasi_${fileDateSlug()}.pdf`,
     title: isEn ? 'SCIENTIFIC PUBLICATIONS REPORT' : 'LAPORAN PUBLIKASI ILMIAH LEMIGAS',
     subtitle: `${isEn ? 'Generated' : 'Dicetak'}: ${reportTimestamp(lang)}  |  ${pubs.length} ${isEn ? 'papers' : 'naskah'}`,
