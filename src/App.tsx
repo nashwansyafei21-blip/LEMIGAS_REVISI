@@ -44,6 +44,11 @@ import { AuthProvider } from './context/AuthContext';
 import { PortalDataProvider } from './context/PortalDataContext';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import {
+  buildRouteUrl,
+  getTabDocumentTitle,
+  parseRouteFromLocation,
+} from './utils/routing';
+import {
   LabDivision,
   LayananCategory,
   NavigationTab,
@@ -53,12 +58,15 @@ import {
 } from './types';
 
 export default function App() {
-  const [currentTab, setCurrentTab] = useState<NavigationTab>('beranda');
-  const [profilSubTab, setProfilSubTab] = useState<ProfilSubTab>('sejarah');
-  const [layananCategory, setLayananCategory] = useState<LayananCategory>('all');
-  const [labDivision, setLabDivision] = useState<LabDivision>('all');
-  const [pubJournal, setPubJournal] = useState<PublicationJournal>('all');
-  const [activeSampleCode, setActiveSampleCode] = useState<string>('LMG-2026-BBM-0492');
+  const initialRoute = React.useMemo(() => parseRouteFromLocation(), []);
+  const [currentTab, setCurrentTab] = useState<NavigationTab>(initialRoute.tab);
+  const [profilSubTab, setProfilSubTab] = useState<ProfilSubTab>(initialRoute.profilSubTab || 'sejarah');
+  const [layananCategory, setLayananCategory] = useState<LayananCategory>(initialRoute.layananCategory || 'all');
+  const [labDivision, setLabDivision] = useState<LabDivision>(initialRoute.labDivision || 'all');
+  const [pubJournal, setPubJournal] = useState<PublicationJournal>(initialRoute.pubJournal || 'all');
+  const [activeSampleCode, setActiveSampleCode] = useState<string>(
+    initialRoute.sampleCode || 'LMG-2026-BBM-0492'
+  );
   const [isShuModalOpen, setIsShuModalOpen] = useState(false);
   const [shuSampleData, setShuSampleData] = useState<SampleTracking | null>(null);
   const [fontSizeLevel, setFontSizeLevel] = useState<number>(0);
@@ -66,7 +74,59 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.lang = lang === 'EN' ? 'en' : 'id';
-  }, [lang]);
+    document.title = getTabDocumentTitle(currentTab, lang);
+  }, [lang, currentTab]);
+
+  // Listen to browser Back/Forward buttons and hash navigation
+  useEffect(() => {
+    const applyRouteFromLocation = () => {
+      const next = parseRouteFromLocation();
+      setCurrentTab(next.tab);
+      setProfilSubTab(next.profilSubTab || 'sejarah');
+      setLayananCategory(next.layananCategory || 'all');
+      setLabDivision(next.labDivision || 'all');
+      setPubJournal(next.pubJournal || 'all');
+      setActiveSampleCode(next.sampleCode || 'LMG-2026-BBM-0492');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    window.addEventListener('popstate', applyRouteFromLocation);
+    window.addEventListener('hashchange', applyRouteFromLocation);
+    return () => {
+      window.removeEventListener('popstate', applyRouteFromLocation);
+      window.removeEventListener('hashchange', applyRouteFromLocation);
+    };
+  }, []);
+
+  // Push active tab & sub-tab into browser URL
+  useEffect(() => {
+    const activeSubTab =
+      currentTab === 'profil'
+        ? profilSubTab
+        : currentTab === 'layanan'
+        ? layananCategory
+        : currentTab === 'laboratorium'
+        ? labDivision
+        : currentTab === 'publikasi'
+        ? pubJournal
+        : undefined;
+
+    const targetUrl = buildRouteUrl(currentTab, {
+      subTab: activeSubTab,
+      sampleCode:
+        currentTab === 'pilt' && activeSampleCode !== 'LMG-2026-BBM-0492'
+          ? activeSampleCode
+          : undefined,
+    });
+    const currentUrl = `${window.location.pathname}${window.location.search}`;
+    if (currentUrl !== targetUrl) {
+      try {
+        window.history.pushState({ tab: currentTab }, '', targetUrl);
+      } catch {
+        // Ignore SecurityError in restricted iframe environments
+      }
+    }
+  }, [currentTab, profilSubTab, layananCategory, labDivision, pubJournal, activeSampleCode]);
 
   const handleNavigateWithSubTab = (tab: NavigationTab, subTab?: string) => {
     setCurrentTab(tab);
@@ -472,7 +532,10 @@ export default function App() {
 
         {/* 11. Government Footer */}
         <Footer
-          onNavigateTab={(tab) => setCurrentTab(tab)}
+          onNavigateTab={(tab) => {
+            setCurrentTab(tab);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
           onOpenSampleTracker={() => handleOpenSampleTracker()}
           onOpenTarifModal={handleOpenTarifModal}
         />
