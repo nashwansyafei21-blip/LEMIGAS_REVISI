@@ -132,6 +132,8 @@ export const LaboratoriesSection: React.FC<LaboratoriesSectionProps> = ({
                   <img
                     src={lab.image}
                     alt={lab.name}
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-neutral-950/85 via-transparent to-transparent"></div>
@@ -220,6 +222,7 @@ export const LaboratoriesSection: React.FC<LaboratoriesSectionProps> = ({
                 <img
                   src={resolvedLabModal.image}
                   alt={resolvedLabModal.name}
+                  decoding="async"
                   className="w-full h-full object-cover"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/40 to-transparent"></div>

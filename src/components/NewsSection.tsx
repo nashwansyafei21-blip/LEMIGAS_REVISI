@@ -150,6 +150,8 @@ export const NewsSection: React.FC = () => {
                   <img
                     src={news.image}
                     alt={news.title}
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                   />
                   <div className="absolute top-2.5 left-2.5 bg-neutral-900/90 text-[#FFE100] text-[10px] font-bold px-2 py-0.5 rounded-full backdrop-blur-xs">
@@ -196,6 +198,7 @@ export const NewsSection: React.FC = () => {
                 <img
                   src={resolvedArticle.image}
                   alt={resolvedArticle.title}
+                  decoding="async"
                   className="w-full h-full object-cover"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/30 to-transparent"></div>

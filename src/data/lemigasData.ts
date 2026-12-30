@@ -40,7 +40,7 @@ export const LABORATORIES_DATA: Laboratory[] = [
     name: 'Laboratorium Bahan Bakar Minyak & Biofuel',
     division: 'hilir',
     description: 'Laboratorium pengujian kualitas dan spesifikasi seluruh jenis BBM komersial, bensin, minyak solar, avtur, kerosene, bioetanol, dan biodiesel (FAME B35 & B40) sesuai Kepdirjen Migas dan standar internasional.',
-    image: '/images/news_biofuel_b40_1797583352912.jpg',
+    image: '/images/news_biofuel_b40_1797583352912.webp',
     kanAccreditation: 'KAN LP-001-IDN (Metode ASTM & SNI)',
     instruments: ['CFR F1 & F2 Engine (Octane / Cetane Rating)', 'Automatic Distillation Units ASTM D86', 'Karl Fischer Coulometer', 'Densimeter Anton Paar DMA 4500M', 'GC-SCD Sulfur Analyzer'],
     capabilities: ['Pengujian Angka Oktan Riset (RON) & Motor (MON)', 'Angka Setana & Indeks Setana Mesin Diesel', 'Distilasi Fraksi Ringan & Berat', 'Kandungan Belerang Ultra-Low Sulfur (ULSD)', 'Stabilitas Oksidasi Biofuel FAME'],
@@ -51,7 +51,7 @@ export const LABORATORIES_DATA: Laboratory[] = [
     name: 'Laboratorium Minyak Pelumas & Gemuk (Lubricants)',
     division: 'hilir',
     description: 'Pusat pengujian dan sertifikasi mutu pelumas mesin kendaraan bermotor, pelumas industri, transmisi, hidrolik, dan gemuk lumas (grease) untuk penerbitan NPT (Nomor Pelumas Terdaftar) dan SNI Wajib.',
-    image: '/images/hero_lemigas_lab_1797583351738.jpg',
+    image: '/images/hero_lemigas_lab_1797583351738.webp',
     kanAccreditation: 'KAN LP-001-IDN & LSPro-031-IDN',
     instruments: ['Viskometer Kinematik Otomatis ASTM D445', 'ICP-OES Spectrometer (Wear & Additive Metals)', 'Cold Cranking Simulator (CCS)', 'Noack Volatility Evaporation Tester', 'Four-Ball Wear Test Machine'],
     capabilities: ['Viskositas Kinematik 40°C & 100°C serta Indeks Viskositas', 'Total Base Number (TBN) & Total Acid Number (TAN)', 'Uji Unsur Aditif Logam (Zn, Ca, Mg, P, Mo)', 'Titik Nyala Flash Point & Titik Tuang Pour Point', 'Uji Karakteristik Busa & Stabilitas Geser'],
@@ -62,7 +62,7 @@ export const LABORATORIES_DATA: Laboratory[] = [
     name: 'Laboratorium Gas Bumi & Petrokimia',
     division: 'hilir',
     description: 'Pengujian komposisi gas bumi pipa, LNG, LPG subsidi & non-subsidi, CNG, serta produk turunan petrokimia untuk penentuan nilai kalor, impuritas, dan kesesuaian transaksi komersial (custody transfer).',
-    image: '/images/hero_lemigas_refinery_1797583351844.jpg',
+    image: '/images/hero_lemigas_refinery_1797583351844.webp',
     kanAccreditation: 'KAN LP-001-IDN (GPA 2261 & ASTM D1945)',
     instruments: ['Gas Chromatograph (GC-TCD, GC-FID, GC-FPD)', 'Dew Point Analyzer (Hydrocarbon & Water)', 'Bomb Calorimeter Isoperibol', 'Total Sulfur Gas Analyzer TS-100', 'Mass Spectrometer'],
     capabilities: ['Analisis Komposisi Gas C1 s/d C6+ (Methane, Ethane, Propane, Butane)', 'Gross Heating Value (GHV) & Wobbe Index', 'Kandungan H2S, Mercaptans & Total Sulfur', 'Titik Embun Hidrokarbon & Kadar Air Gas Pipa', 'Komposisi LPG Campuran Komersial'],
@@ -73,7 +73,7 @@ export const LABORATORIES_DATA: Laboratory[] = [
     name: 'Laboratorium Korosi & Metalurgi Migas',
     division: 'penunjang',
     description: 'Solusi riset dan penanggulangan korosi pada sistem perpipaan migas, instalasi geothermal, fasilitas lepas pantai (offshore), evaluasi inhibitor korosi, serta Failure Analysis struktur logam.',
-    image: '/images/news_corrosion_pipeline_1797583352773.jpg',
+    image: '/images/news_corrosion_pipeline_1797583352773.webp',
     kanAccreditation: 'KAN LP-001-IDN (NACE / AMPP Standards)',
     instruments: ['High Pressure High Temperature (HPHT) Autoclave', 'Rotating Cylinder Electrode (RCE)', 'Bubble Test Apparatus', 'Potentiostat / Galvanostat VersaSTAT', 'Scanning Electron Microscope (SEM-EDX)'],
     capabilities: ['Evaluasi Efisiensi Inhibitor Korosi CO2 & H2S', 'Uji Korosi Celah & Pitting Corrosion Logam', 'Pengukuran Ketebalan Material & Ultrasonic Testing', 'Analisis Kegagalan Komponen (Failure Analysis)', 'Pemodelan Laju Korosi Jalur Pipa'],
@@ -84,7 +84,7 @@ export const LABORATORIES_DATA: Laboratory[] = [
     name: 'Laboratorium Eksplorasi Migas (Sedimentologi & Geokimia)',
     division: 'hulu',
     description: 'Analisis stratigrafi, sedimentologi batuan reservoir, geokimia minyak mentah dan gas bumi, biostratigrafi mikrofosil, serta karakterisasi batuan induk (source rock) untuk studi potensi migas cekungan.',
-    image: '/images/hero_lemigas_lab_1797583351738.jpg',
+    image: '/images/hero_lemigas_lab_1797583351738.webp',
     kanAccreditation: 'KAN LP-001-IDN',
     instruments: ['Rock-Eval 6 Pyrolyzer', 'X-Ray Diffraction (XRD) Rigaku', 'Petrographic Polarizing Microscope', 'Gas Chromatography - Mass Spectrometry (GC-MS Biomarker)', 'Total Organic Carbon (TOC) Analyzer'],
     capabilities: ['Pirolisis Rock-Eval & Penentuan Tipe Kerogen', 'Analisis Biomarker Sterana & Terpana Minyak Bumi', 'Petrografi Batuan Sayatan Tipis & Komposisi Mineral XRD', 'Biostratigrafi Foraminifera & Nannoplankton', 'Analisis Isotop Stabil Karbon & Hidrogen'],
@@ -95,7 +95,7 @@ export const LABORATORIES_DATA: Laboratory[] = [
     name: 'Laboratorium Eksploitasi & Core Analysis (Reservoir)',
     division: 'hulu',
     description: 'Pengujian sifat fisik batuan reservoir inti bor (core plug), fluida reservoir PVT (Pressure-Volume-Temperature), simulasi Enhanced Oil Recovery (EOR), serta evaluasi lumpur pemboran (drilling mud).',
-    image: '/images/news_corrosion_pipeline_1797583352773.jpg',
+    image: '/images/news_corrosion_pipeline_1797583352773.webp',
     kanAccreditation: 'KAN LP-001-IDN (API RP 40 & RP 13B)',
     instruments: ['Core Flooding System HPHT EOR', 'Helium Porosimeter & Gas Permeameter', 'Mercury Injection Capillary Pressure (MICP)', 'PVT Mercury-Free Fluid Analysis Cell', 'HPHT Filter Press & Fann VG Meter'],
     capabilities: ['Porositas, Permeabilitas Rutin & Khusus (RCAL & SCAL)', 'Analisis PVT Minyak Mentah (CCE, Flash, DLE, Viscosity)', 'Uji Injeksi Kimia Polimer & Surfaktan EOR', 'Tekanan Kapiler & Wetabilitas Batuan Reservoir', 'Reologi & Sifat Fisik Lumpur Pemboran'],
@@ -106,7 +106,7 @@ export const LABORATORIES_DATA: Laboratory[] = [
     name: 'Laboratorium Kalibrasi & Instrumentasi Metrologi',
     division: 'penunjang',
     description: 'Layanan kalibrasi alat ukur industri migas, instrumen laboratorium, serta sistem metering custody transfer yang tertelusur ke Standar Nasional Satuan Ukuran (SNSU) dan BIPM internasional.',
-    image: '/images/lab_calibration_metrology_1797583352572.jpg',
+    image: '/images/lab_calibration_metrology_1797583352572.webp',
     kanAccreditation: 'KAN LK-001-IDN (ISO/IEC 17025:2017)',
     instruments: ['Dead Weight Tester (DWT) Desgranges & Huot', 'Temperature Bath Fluke Calibration Hart Scientific', 'Microbalance Mettler Toledo 6 Desimal', 'Volumetric Prover Tank Standard', 'Precision Digital Multimeter Fluke 8508A'],
     capabilities: ['Kalibrasi Tekanan (Gauge, Barometer, Transmitter)', 'Kalibrasi Suhu (Thermometer, Sensor RTD/TC, Oven, Incubator)', 'Kalibrasi Massa & Timbangan Analitik Presisi', 'Kalibrasi Alat Ukur Volume (Pipet, Buret, Labu Ukur)', 'Kalibrasi Flowmeter & Prover Loop Migas'],
@@ -117,7 +117,7 @@ export const LABORATORIES_DATA: Laboratory[] = [
     name: 'Laboratorium Lingkungan & Keselamatan Migas',
     division: 'penunjang',
     description: 'Pengujian sampel limbah air terproduksi (produced water), emisi gas buang cerobong genset/flare, sludge minyak, dan kualitas udara ambien di area kerja operasional hulu maupun hilir migas.',
-    image: '/images/hero_lemigas_refinery_1797583351844.jpg',
+    image: '/images/hero_lemigas_refinery_1797583351844.webp',
     kanAccreditation: 'KAN LP-001-IDN & Rekomendasi KLHK',
     instruments: ['Flue Gas Analyzer Testo 350', 'Atomic Absorption Spectrophotometer (AAS)', 'Oil & Grease IR Spectrophotometer', 'Sound Level Meter & Dust Sampler High Volume', 'UV-Vis Spectrophotometer Double Beam'],
     capabilities: ['Kadar Minyak & Lemak (Oil & Grease) Air Buangan', 'Kandungan Logam Berat (Pb, Cd, Cr, As, Hg, Ni)', 'Chemical Oxygen Demand (COD) & BOD5', 'Emisi Gas Buang SO2, NOx, CO, O2, Opasitas', 'Karakterisasi Limbah B3 Sludge Migas'],
@@ -240,7 +240,7 @@ export const NEWS_DATA: NewsItem[] = [
     summary: 'Hasil uji komprehensif pada uji jalan kendaraan dan uji statis genset menunjukkan stabilitas oksidasi serta kinerja filter bahan bakar memenuhi standar mutu tertinggi.',
     content: 'Balai Besar Pengujian Minyak dan Gas Bumi (LEMIGAS) Direktorat Jenderal Minyak dan Gas Bumi Kementerian ESDM menegaskan kesiapan uji mutu program mandatori Biodiesel 40% (B40). Selama masa uji coba, laboratorium BBM & Biofuel LEMIGAS melakukan monitoring berkala terhadap ratusan parameter bahan bakar, mulai dari filter blocking tendency (FBT), kandungan monogliserida, hingga stabilitas termal pada suhu rendah. Hasil uji menunjukkan performa optimal tanpa kendala signifikan pada komponen injektor mesin modern.',
     author: 'Biro Komunikasi, Layanan Informasi Publik, dan Kerja Sama ESDM',
-    image: '/images/news_biofuel_b40_1797583352912.jpg',
+    image: '/images/news_biofuel_b40_1797583352912.webp',
     readTime: '4 menit baca'
   },
   {
@@ -251,7 +251,7 @@ export const NEWS_DATA: NewsItem[] = [
     summary: 'Sesuai regulasi terbaru, LEMIGAS berperan strategis mengawal verifikasi kualitas crude oil impor dan domestik guna mengamankan keandalan kilang minyak dalam negeri.',
     content: 'Sebagai Badan Layanan Umum (BLU) terdepan di lingkungan Kementerian ESDM, LEMIGAS terus memperkuat perannya dalam mendukung ketahanan energi nasional. LEMIGAS dipercaya mengawal pengujian kualitas dan verifikasi teknis pengadaan minyak mentah (crude oil assay). Dengan dukungan instrumen modern seperti ICP-MS, TBP Distillation, dan High-Resolution Sulfur Analyzer, LEMIGAS menjamin pasokan minyak mentah yang masuk ke kilang nasional memenuhi parameter yield dan bebas dari kontaminan logam berat berbahaya.',
     author: 'Tim Humas LEMIGAS',
-    image: '/images/hero_lemigas_refinery_1797583351844.jpg',
+    image: '/images/hero_lemigas_refinery_1797583351844.webp',
     readTime: '3 menit baca'
   },
   {
@@ -262,7 +262,7 @@ export const NEWS_DATA: NewsItem[] = [
     summary: 'Laboratorium Korosi dan Metalurgi LEMIGAS memaparkan riset mutakhir pemanfaatan inhibitor korosi ramah lingkungan untuk sumur geotermal bersuhu tinggi.',
     content: 'LEMIGAS sukses menyelenggarakan Forum Ilmiah dan Knowledge Sharing bertajuk "Strategi Manajemen Integritas Aset dan Mitigasi Korosi pada Fasilitas Migas & Geothermal". Acara yang dihadiri para kontraktor migas (KKKS), operator panas bumi, serta akademisi ini menyoroti pentingnya simulasi laboratorium bertekanan dan bertemperatur tinggi (HPHT Autoclave) untuk memprediksi umur sisa pipa sebelum terjadi kebocoran yang berisiko merusak lingkungan.',
     author: 'Laboratorium Korosi LEMIGAS',
-    image: '/images/news_corrosion_pipeline_1797583352773.jpg',
+    image: '/images/news_corrosion_pipeline_1797583352773.webp',
     readTime: '5 menit baca'
   },
   {
@@ -273,7 +273,7 @@ export const NEWS_DATA: NewsItem[] = [
     summary: 'Komite Akreditasi Nasional (KAN) mengukuhkan status LP-001-IDN dan LK-001-IDN LEMIGAS dengan rekam jejak konsistensi mutu tak terputus selama puluhan tahun.',
     content: 'Kementerian ESDM mengapresiasi pencapaian Balai Besar Pengujian Minyak dan Gas Bumi LEMIGAS yang berhasil mempertahankan predikat akreditasi KAN LP-001-IDN dan LK-001-IDN. Penambahan 42 parameter baru mencakup pengujian bahan bakar penerbangan berkelanjutan (Sustainable Aviation Fuel / SAF), analisis gas hidrogen murni, dan uji kompatibilitas elastomer pelumas ramah lingkungan (biolubricant).',
     author: 'Subbagian Humas & Publikasi',
-    image: '/images/lab_calibration_metrology_1797583352572.jpg',
+    image: '/images/lab_calibration_metrology_1797583352572.webp',
     readTime: '3 menit baca'
   }
 ];

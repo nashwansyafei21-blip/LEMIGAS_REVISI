@@ -643,12 +643,24 @@ export async function deletePhpTariffAdmin(
   }
 }
 
-const DEFAULT_NEWS_IMAGE_URL = '/images/hero_lemigas_lab_1797583351738.jpg';
+const DEFAULT_NEWS_IMAGE_URL = '/images/hero_lemigas_lab_1797583351738.webp';
+const BUNDLED_OPTIMIZED_IMAGES = new Set([
+  'hero_lemigas_lab_1797583351738',
+  'hero_lemigas_refinery_1797583351844',
+  'lab_calibration_metrology_1797583352572',
+  'news_biofuel_b40_1797583352912',
+  'news_corrosion_pipeline_1797583352773',
+]);
 
 function normalizeNewsImageUrl(raw: unknown): string {
   const value = String(raw || '').trim();
   if (!value) return DEFAULT_NEWS_IMAGE_URL;
-  return value.replace(/^\/src\/assets\/images\//, '/images/');
+  const normalized = value.replace(/^\/src\/assets\/images\//, '/images/');
+  const match = normalized.match(/^\/images\/([a-z0-9_]+)\.jpg$/i);
+  if (match && BUNDLED_OPTIMIZED_IMAGES.has(match[1])) {
+    return `/images/${match[1]}.webp`;
+  }
+  return normalized;
 }
 
 export async function fetchPhpNews(): Promise<NewsItem[]> {

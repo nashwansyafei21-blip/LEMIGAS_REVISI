@@ -38,7 +38,7 @@ const NEWS_CATEGORIES: NewsItem['category'][] = [
   'Pengumuman',
 ];
 
-const DEFAULT_IMAGE_URL = '/images/news_biofuel_b40_1797583352912.jpg';
+const DEFAULT_IMAGE_URL = '/images/news_biofuel_b40_1797583352912.webp';
 
 const EMPTY_FORM: Omit<NewsItem, 'id'> & { id: string } = {
   id: '',

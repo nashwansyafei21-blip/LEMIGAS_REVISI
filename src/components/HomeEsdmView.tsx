@@ -98,7 +98,7 @@ export const HomeEsdmView: React.FC<HomeEsdmViewProps> = ({
           : 'Operating 36 accredited testing and calibration laboratories (KAN LP-001-IDN & LK-001-IDN) since June 11, 1965.',
       ctaLabel: lang === 'ID' ? 'Jelajahi Laboratorium' : 'Explore Laboratories',
       ctaAction: () => onNavigateTab('laboratorium'),
-      image: '/images/hero_lemigas_lab_1797583351738.jpg'
+      image: '/images/hero_lemigas_lab_1797583351738.webp'
     },
     {
       kicker: lang === 'ID' ? 'Program Transisi Energi Kementerian ESDM' : 'Ministry of Energy Transition Program',
@@ -112,7 +112,7 @@ export const HomeEsdmView: React.FC<HomeEsdmViewProps> = ({
           : 'Oxidation stability, FAME content, and CFR engine performance testing to guarantee biofuel reliability.',
       ctaLabel: lang === 'ID' ? 'Lihat Layanan Uji BBM' : 'View Fuel Services',
       ctaAction: () => onNavigateTab('layanan'),
-      image: '/images/news_biofuel_b40_1797583352912.jpg'
+      image: '/images/news_biofuel_b40_1797583352912.webp'
     },
     {
       kicker: lang === 'ID' ? 'Pelayanan Publik Digital PILT' : 'Integrated Digital Service Center (PILT)',
@@ -126,7 +126,7 @@ export const HomeEsdmView: React.FC<HomeEsdmViewProps> = ({
           : 'Transparent laboratory testing workflows and official BLU tariff simulation under PMK No. 171/PMK.05/2018.',
       ctaLabel: lang === 'ID' ? 'Lacak Sampel PILT' : 'Track PILT Sample',
       ctaAction: () => onOpenSampleTracker(),
-      image: '/images/hero_lemigas_refinery_1797583351844.jpg'
+      image: '/images/hero_lemigas_refinery_1797583351844.webp'
     }
   ];
 
@@ -281,7 +281,7 @@ export const HomeEsdmView: React.FC<HomeEsdmViewProps> = ({
           duration: '00:13',
           date: 'October 26, 2026',
           category: 'Technology Feature',
-          thumbnail: '/images/news_biofuel_b40_1797583352912.jpg',
+          thumbnail: '/images/news_biofuel_b40_1797583352912.webp',
           videoUrl: '/videos/biofuel_b40.mp4',
           summary:
             'Overview of cetane rating, low-temperature viscosity, and oxidation stability testing for B40 biodiesel blends supporting national transport and power sectors.',
@@ -297,7 +297,7 @@ export const HomeEsdmView: React.FC<HomeEsdmViewProps> = ({
           duration: '00:13',
           date: 'October 19, 2026',
           category: 'Research Dissemination',
-          thumbnail: '/images/news_corrosion_pipeline_1797583352773.jpg',
+          thumbnail: '/images/news_corrosion_pipeline_1797583352773.webp',
           videoUrl: '/videos/korosi_hpht.mp4',
           summary:
             'Demonstration of HPHT Autoclave and Rotating Cylinder Electrode (RCE) equipment at LEMIGAS Corrosion Laboratory to evaluate CO2 and H2S corrosion inhibitor efficiency.',
@@ -313,7 +313,7 @@ export const HomeEsdmView: React.FC<HomeEsdmViewProps> = ({
           duration: '00:13',
           date: 'October 12, 2026',
           category: 'Service Profile',
-          thumbnail: '/images/lab_calibration_metrology_1797583352572.jpg',
+          thumbnail: '/images/lab_calibration_metrology_1797583352572.webp',
           videoUrl: '/videos/kalibrasi_lk001.mp4',
           summary:
             'Profile of LEMIGAS Calibration Laboratory LK-001-IDN ensuring precision for pressure, temperature, mass, and flow meters across refineries and oil terminals.',
@@ -331,7 +331,7 @@ export const HomeEsdmView: React.FC<HomeEsdmViewProps> = ({
           duration: '00:13',
           date: '26 Oktober 2026',
           category: 'Liputan Teknologi',
-          thumbnail: '/images/news_biofuel_b40_1797583352912.jpg',
+          thumbnail: '/images/news_biofuel_b40_1797583352912.webp',
           videoUrl: '/videos/biofuel_b40.mp4',
           summary:
             'Penjelasan proses pengujian angka setana, viskositas suhu rendah, dan ketahanan oksidasi campuran biodiesel B40 untuk sektor transportasi dan kelistrikan nasional.',
@@ -347,7 +347,7 @@ export const HomeEsdmView: React.FC<HomeEsdmViewProps> = ({
           duration: '00:13',
           date: '19 Oktober 2026',
           category: 'Diseminasi Riset',
-          thumbnail: '/images/news_corrosion_pipeline_1797583352773.jpg',
+          thumbnail: '/images/news_corrosion_pipeline_1797583352773.webp',
           videoUrl: '/videos/korosi_hpht.mp4',
           summary:
             'Demonstrasi alat HPHT Autoclave dan Rotating Cylinder Electrode (RCE) di Laboratorium Korosi LEMIGAS untuk mengevaluasi efisiensi inhibitor korosi CO2 dan H2S.',
@@ -363,7 +363,7 @@ export const HomeEsdmView: React.FC<HomeEsdmViewProps> = ({
           duration: '00:13',
           date: '12 Oktober 2026',
           category: 'Profil Layanan',
-          thumbnail: '/images/lab_calibration_metrology_1797583352572.jpg',
+          thumbnail: '/images/lab_calibration_metrology_1797583352572.webp',
           videoUrl: '/videos/kalibrasi_lk001.mp4',
           summary:
             'Profil Laboratorium Kalibrasi LK-001-IDN LEMIGAS dalam menjaga akurasi instrumen tekanan, suhu, massa, dan meter arus di kilang maupun terminal migas.',
@@ -443,6 +443,8 @@ export const HomeEsdmView: React.FC<HomeEsdmViewProps> = ({
               <img
                 src={slide.image}
                 alt={slide.title}
+                loading={idx === 0 ? 'eager' : 'lazy'}
+                decoding="async"
                 referrerPolicy="no-referrer"
                 className="w-full h-full object-cover object-center"
               />
@@ -674,6 +676,8 @@ export const HomeEsdmView: React.FC<HomeEsdmViewProps> = ({
                   <img
                     src={leadNews.image}
                     alt={leadNews.title}
+                    loading="lazy"
+                    decoding="async"
                     referrerPolicy="no-referrer"
                     className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
                   />
@@ -705,6 +709,8 @@ export const HomeEsdmView: React.FC<HomeEsdmViewProps> = ({
                       <img
                         src={item.image}
                         alt={item.title}
+                        loading="lazy"
+                        decoding="async"
                         referrerPolicy="no-referrer"
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                       />
@@ -959,6 +965,8 @@ export const HomeEsdmView: React.FC<HomeEsdmViewProps> = ({
                       <img
                         src={lab.image}
                         alt={lab.name}
+                        loading="lazy"
+                        decoding="async"
                         referrerPolicy="no-referrer"
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                       />
@@ -1071,6 +1079,8 @@ export const HomeEsdmView: React.FC<HomeEsdmViewProps> = ({
                   <img
                     src={vid.thumbnail}
                     alt={vid.title}
+                    loading="lazy"
+                    decoding="async"
                     referrerPolicy="no-referrer"
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300 opacity-90"
                   />
@@ -1107,6 +1117,7 @@ export const HomeEsdmView: React.FC<HomeEsdmViewProps> = ({
               <img
                 src={resolvedArticle.image}
                 alt={resolvedArticle.title}
+                decoding="async"
                 referrerPolicy="no-referrer"
                 className="w-full h-full object-cover"
               />
@@ -1230,6 +1241,7 @@ export const HomeEsdmView: React.FC<HomeEsdmViewProps> = ({
                 key={resolvedVideo.id}
                 src={resolvedVideo.videoUrl}
                 poster={resolvedVideo.thumbnail}
+                preload="metadata"
                 controls
                 autoPlay
                 playsInline
