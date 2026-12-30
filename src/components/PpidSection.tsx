@@ -3,6 +3,7 @@ import {
   AlertTriangle, 
   ChevronDown, 
   ChevronUp, 
+  Copy,
   ExternalLink, 
   FileText, 
   HelpCircle, 
@@ -10,6 +11,7 @@ import {
   MapPin, 
   MessageCircle, 
   Phone, 
+  Search,
   Send, 
   ShieldAlert, 
   ShieldCheck 
@@ -24,6 +26,8 @@ import {
   submitConsultationMessage,
 } from '../utils/firestoreService';
 import {
+  PhpMessageLookupResult,
+  fetchPhpMessageByTicket,
   isPhpApiEnabled,
   submitPhpConsultationMessage,
 } from '../utils/phpApiService';
@@ -44,6 +48,13 @@ export const PpidSection: React.FC = () => {
   const [feedbackError, setFeedbackError] = useState<string | null>(null);
   const [submittingMsg, setSubmittingMsg] = useState(false);
   const [savedMessages, setSavedMessages] = useState<SavedConsultationMessage[]>([]);
+  const [lastTicketCode, setLastTicketCode] = useState('');
+  const [ticketCopied, setTicketCopied] = useState(false);
+  const [lookupTicket, setLookupTicket] = useState('');
+  const [lookupEmail, setLookupEmail] = useState('');
+  const [lookupLoading, setLookupLoading] = useState(false);
+  const [lookupError, setLookupError] = useState<string | null>(null);
+  const [lookupResult, setLookupResult] = useState<PhpMessageLookupResult | null>(null);
 
   useEffect(() => {
     if (isPhpApiEnabled || !authReady || !user) {
@@ -90,13 +101,14 @@ export const PpidSection: React.FC = () => {
           },
           ...prev,
         ]);
+        setLastTicketCode(res.ticketCode);
+        setLookupTicket(res.ticketCode);
+        setLookupEmail(feedbackEmail.trim());
+        setTicketCopied(false);
         setFeedbackSubmitted(true);
-        setTimeout(() => {
-          setFeedbackSubmitted(false);
-          setFeedbackName('');
-          setFeedbackEmail('');
-          setFeedbackMsg('');
-        }, 3500);
+        setFeedbackName('');
+        setFeedbackEmail('');
+        setFeedbackMsg('');
       } catch (err) {
         setFeedbackError(
           err instanceof Error
@@ -364,16 +376,56 @@ export const PpidSection: React.FC = () => {
             </p>
 
             {feedbackSubmitted ? (
-              <div className="p-6 bg-amber-50 border border-amber-300 rounded-xl text-center space-y-2">
+              <div className="p-6 bg-amber-50 border border-amber-300 rounded-xl text-center space-y-3">
                 <ShieldCheck className="w-8 h-8 text-amber-700 mx-auto" />
                 <h5 className="font-bold text-amber-950 text-sm">
                   {isEn ? 'Message Sent Successfully!' : 'Pesan Berhasil Terkirim!'}
                 </h5>
                 <p className="text-xs text-amber-800">
                   {isEn
-                    ? 'Thank you for contacting the Oil and Gas Testing Center LEMIGAS. Our service officer will get in touch with you shortly.'
-                    : 'Terima kasih telah menghubungi Balai Besar Pengujian Minyak dan Gas Bumi LEMIGAS. Petugas layanan kami akan segera menghubungi Anda.'}
+                    ? 'Thank you for contacting LEMIGAS. Our service officer will respond within 1 business day.'
+                    : 'Terima kasih telah menghubungi LEMIGAS. Petugas layanan kami akan segera menindaklanjuti pesan Anda.'}
                 </p>
+                {lastTicketCode && (
+                  <div className="inline-flex flex-wrap items-center justify-center gap-2 bg-white border border-amber-300 rounded-lg px-3.5 py-2">
+                    <span className="text-[11px] font-semibold text-slate-500">
+                      {isEn ? 'Ticket Code:' : 'Kode Tiket:'}
+                    </span>
+                    <span className="font-mono text-sm font-extrabold text-neutral-900">
+                      {lastTicketCode}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void navigator.clipboard?.writeText(lastTicketCode);
+                        setTicketCopied(true);
+                      }}
+                      className="text-[11px] font-bold text-amber-800 hover:text-amber-950 inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <Copy className="w-3.5 h-3.5" />
+                      <span>{ticketCopied ? (isEn ? 'Copied' : 'Tersalin') : (isEn ? 'Copy' : 'Salin')}</span>
+                    </button>
+                  </div>
+                )}
+                {lastTicketCode && (
+                  <p className="text-[11px] text-amber-900/90">
+                    {isEn
+                      ? 'Save this ticket code to check the admin reply below using the same email address.'
+                      : 'Simpan kode tiket ini untuk mengecek balasan admin di kotak "Cek Balasan Pesan" di bawah menggunakan email yang sama.'}
+                  </p>
+                )}
+                <div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFeedbackSubmitted(false);
+                      setLastTicketCode('');
+                    }}
+                    className="px-4 py-1.5 rounded-lg bg-neutral-900 hover:bg-neutral-800 text-[#FFE100] text-xs font-bold cursor-pointer"
+                  >
+                    {isEn ? 'Send Another Message' : 'Kirim Pesan Lain'}
+                  </button>
+                </div>
               </div>
             ) : (
               <form onSubmit={(e) => void handleFeedbackSubmit(e)} className="space-y-4">
@@ -488,6 +540,111 @@ export const PpidSection: React.FC = () => {
                     </div>
                   ))}
                 </div>
+              </div>
+            )}
+            {isPhpApiEnabled && (
+              <div className="mt-6 pt-5 border-t border-slate-200 space-y-3">
+                <div>
+                  <h5 className="text-xs font-extrabold text-neutral-900 uppercase tracking-wide flex items-center gap-1.5">
+                    <Search className="w-3.5 h-3.5 text-amber-700" />
+                    <span>{isEn ? 'Check Status & Admin Reply' : 'Cek Status & Balasan Pesan'}</span>
+                  </h5>
+                  <p className="text-[11px] text-slate-500 mt-0.5">
+                    {isEn
+                      ? 'Enter the ticket code and the email address used when submitting your message.'
+                      : 'Masukkan kode tiket dan alamat email yang sama saat Anda mengirim pesan.'}
+                  </p>
+                </div>
+
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    setLookupError(null);
+                    setLookupResult(null);
+                    setLookupLoading(true);
+                    try {
+                      const data = await fetchPhpMessageByTicket(lookupTicket, lookupEmail);
+                      setLookupResult(data);
+                    } catch (err) {
+                      setLookupError(
+                        err instanceof Error ? err.message : 'Gagal memeriksa balasan pesan.'
+                      );
+                    } finally {
+                      setLookupLoading(false);
+                    }
+                  }}
+                  className="grid grid-cols-1 sm:grid-cols-12 gap-2"
+                >
+                  <input
+                    type="text"
+                    required
+                    value={lookupTicket}
+                    onChange={(e) => setLookupTicket(e.target.value.toUpperCase())}
+                    placeholder="PPID-2026-1234"
+                    className="sm:col-span-4 text-xs font-mono px-3 py-2 rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-amber-500"
+                  />
+                  <input
+                    type="email"
+                    required
+                    value={lookupEmail}
+                    onChange={(e) => setLookupEmail(e.target.value)}
+                    placeholder={isEn ? 'Your email address' : 'Email saat mengirim pesan'}
+                    className="sm:col-span-5 text-xs px-3 py-2 rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-amber-500"
+                  />
+                  <button
+                    type="submit"
+                    disabled={lookupLoading}
+                    className="sm:col-span-3 px-3 py-2 rounded-lg bg-neutral-900 hover:bg-neutral-800 disabled:opacity-60 text-[#FFE100] text-xs font-bold cursor-pointer"
+                  >
+                    {lookupLoading ? (isEn ? 'Checking...' : 'Mengecek...') : (isEn ? 'Check Reply' : 'Cek Balasan')}
+                  </button>
+                </form>
+
+                {lookupError && (
+                  <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-800">
+                    {lookupError}
+                  </div>
+                )}
+
+                {lookupResult && (
+                  <div className="p-4 rounded-xl bg-white border border-slate-200 space-y-2.5 text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-mono font-bold text-slate-900">
+                        {lookupResult.ticketCode} • {lookupResult.senderName}
+                      </span>
+                      <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-bold text-[11px]">
+                        {lookupResult.status}
+                      </span>
+                    </div>
+                    <p className="text-slate-600 bg-slate-50 border border-slate-100 rounded-lg p-2.5 whitespace-pre-wrap">
+                      {lookupResult.messageBody}
+                    </p>
+                    {lookupResult.adminReply ? (
+                      <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 space-y-1">
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold text-emerald-900">
+                          <span>
+                            {isEn ? 'Official Reply' : 'Balasan Resmi LEMIGAS'}
+                            {lookupResult.repliedBy ? ` • ${lookupResult.repliedBy}` : ''}
+                          </span>
+                          {lookupResult.repliedAt && (
+                            <span className="font-normal text-emerald-700">
+                              {lookupResult.repliedAt}
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-emerald-950 whitespace-pre-wrap leading-relaxed">
+                          {lookupResult.adminReply}
+                        </p>
+                      </div>
+                    ) : (
+                      <p className="text-[11px] text-slate-500 italic">
+                        {isEn
+                          ? 'Your message is queued for review. Please check back shortly.'
+                          : 'Pesan Anda masih menunggu balasan resmi dari petugas PILT.'}
+                      </p>
+                    )}
+                  </div>
+                )}
               </div>
             )}
           </div>

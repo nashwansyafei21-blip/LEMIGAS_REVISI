@@ -12,10 +12,12 @@ import {
   Lock,
   LogIn,
   LogOut,
+  Mail,
   MessageSquare,
   Newspaper,
   Plus,
   RefreshCw,
+  Reply,
   Save,
   Search,
   ShieldAlert,
@@ -76,11 +78,15 @@ type SampleStatus = SampleTracking['status'];
 
 interface UnifiedMessage {
   id: string;
+  ticketCode?: string;
   senderName: string;
   senderEmail: string;
   messageBody: string;
   channel: string;
   status: MessageStatus;
+  adminReply?: string;
+  repliedAt?: string;
+  repliedBy?: string;
   submittedAt: string;
 }
 
@@ -173,13 +179,44 @@ function mapFirestoreMessages(rows: SavedConsultationMessage[]): UnifiedMessage[
 function mapPhpMessages(rows: PhpAdminMessage[]): UnifiedMessage[] {
   return rows.map((row) => ({
     id: row.id,
+    ticketCode: row.ticketCode || undefined,
     senderName: row.senderName,
     senderEmail: row.senderEmail,
     messageBody: row.messageBody,
     channel: row.channel,
     status: row.status,
+    adminReply: row.adminReply || undefined,
+    repliedAt: row.repliedAt || undefined,
+    repliedBy: row.repliedBy || undefined,
     submittedAt: row.submittedAt || '-',
   }));
+}
+
+function buildMailtoReplyHref(msgItem: UnifiedMessage, isEn: boolean): string | null {
+  const email = (msgItem.senderEmail || '').trim();
+  if (!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(email)) return null;
+
+  const ticketTag = msgItem.ticketCode ? `[${msgItem.ticketCode}] ` : '';
+  const subject = isEn
+    ? `Re: ${ticketTag}LEMIGAS PILT / PPID Consultation`
+    : `Balasan: ${ticketTag}Konsultasi PILT / PPID LEMIGAS`;
+  const greeting = isEn
+    ? `Dear ${msgItem.senderName},`
+    : `Yth. Bapak/Ibu ${msgItem.senderName},`;
+  const intro = isEn
+    ? 'Thank you for contacting LEMIGAS Public Information & Testing Services (PILT / PPID).'
+    : 'Terima kasih telah menghubungi Layanan Informasi Publik & Pengujian (PILT / PPID) LEMIGAS.';
+  const replyBlock = msgItem.adminReply ? `\n\n${msgItem.adminReply}\n` : '\n\n';
+  const quoted = (msgItem.messageBody || '')
+    .split('\n')
+    .map((line) => `> ${line}`)
+    .join('\n');
+  const footer = isEn
+    ? `\n\nOriginal message:\n${quoted}\n\nBest regards,\nPILT / PPID Team\nBBPMGB LEMIGAS`
+    : `\n\nPesan asli Anda:\n${quoted}\n\nHormat kami,\nTim PILT / PPID\nBBPMGB LEMIGAS`;
+
+  const body = `${greeting}\n\n${intro}${replyBlock}${footer}`;
+  return `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
 
 export const AdminDashboardSection: React.FC = () => {
@@ -220,6 +257,9 @@ export const AdminDashboardSection: React.FC = () => {
 
   const [sampleSearch, setSampleSearch] = useState('');
   const [messageFilter, setMessageFilter] = useState<'all' | MessageStatus>('all');
+  const [replyingMessageId, setReplyingMessageId] = useState<string | null>(null);
+  const [replyDraft, setReplyDraft] = useState('');
+  const [replyStatusDraft, setReplyStatusDraft] = useState<MessageStatus>('Selesai');
   const [tariffSearch, setTariffSearch] = useState('');
 
   const [editingSampleCode, setEditingSampleCode] = useState<string | null>(null);
@@ -648,6 +688,64 @@ export const AdminDashboardSection: React.FC = () => {
       showNotice(
         'error',
         isEn ? `Failed to update message: ${msg}` : `Gagal memperbarui status pesan: ${msg}`
+      );
+    } finally {
+      setSavingMessageId(null);
+    }
+  };
+
+  const openReplyEditor = (msgItem: UnifiedMessage) => {
+    setReplyingMessageId(msgItem.id);
+    setReplyDraft(msgItem.adminReply || '');
+    setReplyStatusDraft(msgItem.status === 'Baru' ? 'Selesai' : msgItem.status);
+  };
+
+  const handleSaveMessageReply = async (msgItem: UnifiedMessage) => {
+    if (!isPhpApiEnabled || !activeAdminKey) return;
+    if (replyDraft.trim().length < 2) {
+      showNotice(
+        'error',
+        isEn
+          ? 'Please enter a reply message before saving.'
+          : 'Silakan tulis isi balasan terlebih dahulu.'
+      );
+      return;
+    }
+
+    setSavingMessageId(msgItem.id);
+    try {
+      const updated = await updatePhpMessageAdmin(
+        activeAdminKey,
+        msgItem.id,
+        replyStatusDraft,
+        replyDraft.trim()
+      );
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === msgItem.id
+            ? {
+                ...m,
+                status: updated.status,
+                adminReply: updated.adminReply ?? undefined,
+                repliedAt: updated.repliedAt ?? undefined,
+                repliedBy: updated.repliedBy ?? undefined,
+              }
+            : m
+        )
+      );
+      setReplyingMessageId(null);
+      setReplyDraft('');
+      showNotice(
+        'success',
+        isEn
+          ? 'Reply saved to MySQL.'
+          : 'Balasan admin berhasil disimpan ke MySQL.'
+      );
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      showNotice(
+        'error',
+        isEn ? `Failed to save reply: ${msg}` : `Gagal menyimpan balasan: ${msg}`
       );
     } finally {
       setSavingMessageId(null);
@@ -1884,6 +1982,8 @@ export const AdminDashboardSection: React.FC = () => {
                   const isLockedTerminal = !isPhpApiEnabled && msgItem.status === 'Selesai';
                   const isSaving = savingMessageId === msgItem.id;
                   const isConfirmingDelete = confirmDeleteMessage === msgItem.id;
+                  const isReplying = replyingMessageId === msgItem.id;
+                  const mailtoHref = buildMailtoReplyHref(msgItem, isEn);
 
                   return (
                     <div key={msgItem.id} className="p-4 sm:p-5 hover:bg-slate-50/70 space-y-3">
@@ -1893,6 +1993,11 @@ export const AdminDashboardSection: React.FC = () => {
                             <span className="text-sm font-extrabold text-slate-900">
                               {msgItem.senderName}
                             </span>
+                            {msgItem.ticketCode && (
+                              <span className="font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">
+                                {msgItem.ticketCode}
+                              </span>
+                            )}
                             <span
                               className={`text-[11px] font-bold px-2 py-0.5 rounded border inline-flex items-center gap-1 ${messageStatusBadge(
                                 msgItem.status
@@ -1908,6 +2013,37 @@ export const AdminDashboardSection: React.FC = () => {
                         </div>
 
                         <div className="flex flex-wrap items-center gap-2 shrink-0">
+                          {mailtoHref && (
+                            <a
+                              href={mailtoHref}
+                              className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
+                            >
+                              <Mail className="w-3.5 h-3.5 text-amber-700" />
+                              <span>{isEn ? 'Email' : 'Balas Email'}</span>
+                            </a>
+                          )}
+
+                          {isPhpApiEnabled && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                isReplying ? setReplyingMessageId(null) : openReplyEditor(msgItem)
+                              }
+                              className="px-2.5 py-1.5 rounded-lg bg-[#FFE100] hover:bg-amber-400 text-neutral-950 text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                            >
+                              <Reply className="w-3.5 h-3.5" />
+                              <span>
+                                {msgItem.adminReply
+                                  ? isEn
+                                    ? 'Edit Reply'
+                                    : 'Ubah Balasan'
+                                  : isEn
+                                  ? 'Reply'
+                                  : 'Balas Pesan'}
+                              </span>
+                            </button>
+                          )}
+
                           <select
                             value={msgItem.status}
                             disabled={isSaving || isLockedTerminal}
@@ -1962,6 +2098,85 @@ export const AdminDashboardSection: React.FC = () => {
                       <p className="text-xs sm:text-sm text-slate-700 bg-slate-50 border border-slate-200/80 rounded-xl px-3.5 py-2.5 whitespace-pre-wrap leading-relaxed">
                         {msgItem.messageBody}
                       </p>
+
+                      {msgItem.adminReply && !isReplying && (
+                        <div className="bg-emerald-50 border border-emerald-200 rounded-xl px-3.5 py-2.5 space-y-1">
+                          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold text-emerald-900">
+                            <span>
+                              {isEn ? 'Admin Reply' : 'Balasan Admin'}
+                              {msgItem.repliedBy ? ` • ${msgItem.repliedBy}` : ''}
+                            </span>
+                            {msgItem.repliedAt && (
+                              <span className="font-normal text-emerald-700">
+                                {msgItem.repliedAt}
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-xs sm:text-sm text-emerald-950 whitespace-pre-wrap leading-relaxed">
+                            {msgItem.adminReply}
+                          </p>
+                        </div>
+                      )}
+
+                      {isPhpApiEnabled && isReplying && (
+                        <div className="bg-amber-50/70 border border-amber-200 rounded-xl p-3.5 space-y-3">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="text-xs font-extrabold text-amber-950">
+                              {isEn ? 'Write Official Reply (Saved to MySQL)' : 'Tulis Balasan Resmi (Tersimpan di MySQL)'}
+                            </span>
+                            <select
+                              value={replyStatusDraft}
+                              onChange={(e) => setReplyStatusDraft(e.target.value as MessageStatus)}
+                              aria-label={isEn ? 'Status after reply' : 'Status setelah membalas'}
+                              className="px-2.5 py-1 text-xs font-bold bg-white border border-amber-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500"
+                            >
+                              {MESSAGE_STATUS_OPTIONS.map((opt) => (
+                                <option key={opt} value={opt}>
+                                  {isEn ? `Mark as ${opt}` : `Status: ${opt}`}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                          <textarea
+                            rows={3}
+                            maxLength={2000}
+                            value={replyDraft}
+                            onChange={(e) => setReplyDraft(e.target.value)}
+                            placeholder={
+                              isEn
+                                ? 'Type the answer for the requester...'
+                                : 'Tulis jawaban atau panduan tindak lanjut untuk pengirim pesan...'
+                            }
+                            className="w-full px-3 py-2 text-xs sm:text-sm bg-white border border-amber-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500"
+                          />
+                          <div className="flex flex-wrap items-center gap-2">
+                            <button
+                              type="button"
+                              disabled={isSaving}
+                              onClick={() => void handleSaveMessageReply(msgItem)}
+                              className="px-3.5 py-1.5 rounded-lg bg-neutral-900 hover:bg-neutral-800 disabled:opacity-60 text-[#FFE100] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                            >
+                              <Save className="w-3.5 h-3.5" />
+                              <span>
+                                {isSaving
+                                  ? isEn
+                                    ? 'Saving...'
+                                    : 'Menyimpan...'
+                                  : isEn
+                                  ? 'Save Reply'
+                                  : 'Simpan Balasan'}
+                              </span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setReplyingMessageId(null)}
+                              className="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer"
+                            >
+                              {isEn ? 'Cancel' : 'Batal'}
+                            </button>
+                          </div>
+                        </div>
+                      )}
 
                       {isLockedTerminal && (
                         <p className="text-[11px] text-slate-500 flex items-center gap-1">

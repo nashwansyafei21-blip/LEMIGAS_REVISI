@@ -148,7 +148,7 @@ export async function submitPhpConsultationMessage(input: {
   name: string;
   email: string;
   message: string;
-}): Promise<{ id: string; status: 'Baru' | 'Diproses' | 'Selesai' }> {
+}): Promise<{ id: string; ticketCode: string; status: 'Baru' | 'Diproses' | 'Selesai' }> {
   const res = await fetch(`${PHP_API_URL}/messages.php`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -164,7 +164,43 @@ export async function submitPhpConsultationMessage(input: {
   }
   return {
     id: String(json.id),
+    ticketCode: json.ticket_code ? String(json.ticket_code) : '',
     status: 'Baru',
+  };
+}
+
+export interface PhpMessageLookupResult {
+  ticketCode: string;
+  senderName: string;
+  messageBody: string;
+  status: 'Baru' | 'Diproses' | 'Selesai';
+  submittedAt: string;
+  adminReply: string | null;
+  repliedAt: string | null;
+  repliedBy: string | null;
+}
+
+export async function fetchPhpMessageByTicket(
+  ticketCode: string,
+  email: string
+): Promise<PhpMessageLookupResult> {
+  const res = await fetch(
+    `${PHP_API_URL}/messages.php?ticket=${encodeURIComponent(ticketCode.trim().toUpperCase())}&email=${encodeURIComponent(email.trim().toLowerCase())}`
+  );
+  const json = await res.json();
+  if (!res.ok || !json?.ok || !json.data) {
+    throw new Error(json?.error || 'Pesan tidak ditemukan.');
+  }
+  const row = json.data as Record<string, unknown>;
+  return {
+    ticketCode: String(row.ticket_code || ticketCode.trim().toUpperCase()),
+    senderName: String(row.sender_name || ''),
+    messageBody: String(row.message_body || ''),
+    status: String(row.status || 'Baru') as PhpMessageLookupResult['status'],
+    submittedAt: String(row.submitted_at || ''),
+    adminReply: row.admin_reply ? String(row.admin_reply) : null,
+    repliedAt: row.replied_at ? String(row.replied_at) : null,
+    repliedBy: row.replied_by ? String(row.replied_by) : null,
   };
 }
 
@@ -199,11 +235,15 @@ export async function savePhpQuotation(input: {
 
 export interface PhpAdminMessage {
   id: string;
+  ticketCode?: string;
   senderName: string;
   senderEmail: string;
   messageBody: string;
   channel: string;
   status: 'Baru' | 'Diproses' | 'Selesai';
+  adminReply?: string;
+  repliedAt?: string;
+  repliedBy?: string;
   submittedAt: string;
 }
 
@@ -418,11 +458,15 @@ export async function fetchPhpAdminMessages(adminKey: string): Promise<PhpAdminM
   }
   return json.data.map((row: Record<string, unknown>) => ({
     id: String(row.id || ''),
+    ticketCode: row.ticket_code ? String(row.ticket_code) : undefined,
     senderName: String(row.sender_name || ''),
     senderEmail: String(row.sender_email || ''),
     messageBody: String(row.message_body || ''),
     channel: String(row.channel || 'Web Form'),
     status: String(row.status || 'Baru') as PhpAdminMessage['status'],
+    adminReply: row.admin_reply ? String(row.admin_reply) : undefined,
+    repliedAt: row.replied_at ? String(row.replied_at) : undefined,
+    repliedBy: row.replied_by ? String(row.replied_by) : undefined,
     submittedAt: String(row.submitted_at || ''),
   }));
 }
@@ -430,17 +474,33 @@ export async function fetchPhpAdminMessages(adminKey: string): Promise<PhpAdminM
 export async function updatePhpMessageAdmin(
   adminKey: string,
   id: string,
-  status: PhpAdminMessage['status']
-): Promise<void> {
+  status: PhpAdminMessage['status'],
+  adminReply?: string
+): Promise<{
+  status: PhpAdminMessage['status'];
+  adminReply: string | null;
+  repliedAt: string | null;
+  repliedBy: string | null;
+}> {
+  const payload: Record<string, unknown> = { id, status };
+  if (typeof adminReply === 'string') {
+    payload.admin_reply = adminReply;
+  }
   const res = await fetch(`${PHP_API_URL}/messages.php`, {
     method: 'PATCH',
     headers: buildAdminHeaders(adminKey, true),
-    body: JSON.stringify({ id, status }),
+    body: JSON.stringify(payload),
   });
   const json = await res.json();
   if (!res.ok || !json?.ok) {
     throw new Error(json?.error || `HTTP ${res.status}`);
   }
+  return {
+    status: String(json.status || status) as PhpAdminMessage['status'],
+    adminReply: json.admin_reply ? String(json.admin_reply) : null,
+    repliedAt: json.replied_at ? String(json.replied_at) : null,
+    repliedBy: json.replied_by ? String(json.replied_by) : null,
+  };
 }
 
 export async function updatePhpTariffAdmin(

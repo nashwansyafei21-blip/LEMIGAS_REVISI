@@ -6,14 +6,101 @@ require_once __DIR__ . '/bootstrap.php';
 $method = $_SERVER['REQUEST_METHOD'] ?? '';
 $allowedStatuses = ['Baru', 'Diproses', 'Selesai'];
 
+/**
+ * Pastikan kolom ticket_code, admin_reply, replied_at, dan replied_by tersedia
+ * otomatis pada tabel consultation_messages tanpa perlu impor ulang SQL.
+ */
+function ensureMessageReplySchema(PDO $pdo): void
+{
+    static $ready = false;
+    if ($ready) {
+        return;
+    }
+
+    $colStmt = $pdo->query(
+        "SELECT COLUMN_NAME
+         FROM INFORMATION_SCHEMA.COLUMNS
+         WHERE TABLE_SCHEMA = DATABASE()
+           AND TABLE_NAME = 'consultation_messages'"
+    );
+    $existingCols = [];
+    while ($col = $colStmt->fetchColumn()) {
+        $existingCols[strtolower((string) $col)] = true;
+    }
+
+    if (!isset($existingCols['ticket_code'])) {
+        $pdo->exec('ALTER TABLE `consultation_messages` ADD COLUMN `ticket_code` VARCHAR(24) DEFAULT NULL AFTER `id`');
+        $pdo->exec('ALTER TABLE `consultation_messages` ADD UNIQUE KEY `uq_messages_ticket_code` (`ticket_code`)');
+    }
+    if (!isset($existingCols['admin_reply'])) {
+        $pdo->exec('ALTER TABLE `consultation_messages` ADD COLUMN `admin_reply` TEXT DEFAULT NULL AFTER `status`');
+    }
+    if (!isset($existingCols['replied_at'])) {
+        $pdo->exec('ALTER TABLE `consultation_messages` ADD COLUMN `replied_at` DATETIME DEFAULT NULL AFTER `admin_reply`');
+    }
+    if (!isset($existingCols['replied_by'])) {
+        $pdo->exec('ALTER TABLE `consultation_messages` ADD COLUMN `replied_by` VARCHAR(120) DEFAULT NULL AFTER `replied_at`');
+    }
+
+    $ready = true;
+}
+
+function generateTicketCode(PDO $pdo): string
+{
+    $year = date('Y');
+    for ($i = 0; $i < 10; $i++) {
+        $code = sprintf('PPID-%s-%04d', $year, random_int(1000, 9999));
+        $check = $pdo->prepare('SELECT id FROM consultation_messages WHERE ticket_code = :code LIMIT 1');
+        $check->execute([':code' => $code]);
+        if (!$check->fetch()) {
+            return $code;
+        }
+    }
+    return 'PPID-' . $year . '-' . strtoupper(substr(bin2hex(random_bytes(3)), 0, 5));
+}
+
 try {
     $pdo = getDbConnection();
+    ensureMessageReplySchema($pdo);
 
-    // GET /messages.php -> Daftar pesan PPID (data pribadi, wajib X-Admin-Key)
+    // GET /messages.php?ticket=PPID-...&email=... -> Cek status & balasan publik (wajib cocok tiket + email)
+    // GET /messages.php -> Daftar semua pesan PPID (wajib sesi admin / X-Admin-Key)
     if ($method === 'GET') {
+        $ticket = strtoupper(cleanString($_GET['ticket'] ?? '', 24));
+        $email = strtolower(cleanString($_GET['email'] ?? '', 120));
+
+        if ($ticket !== '' || $email !== '') {
+            if (!preg_match('/^PPID-[0-9]{4}-[A-Z0-9]{4,8}$/', $ticket)) {
+                sendJson(['ok' => false, 'error' => 'Format kode tiket tidak valid (contoh: PPID-2026-1234).'], 400);
+            }
+            if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                sendJson(['ok' => false, 'error' => 'Masukkan alamat email yang sama saat mengirim pesan.'], 400);
+            }
+
+            $lookup = $pdo->prepare(
+                'SELECT ticket_code, sender_name, message_body, status, submitted_at, admin_reply, replied_at, replied_by
+                 FROM consultation_messages
+                 WHERE ticket_code = :ticket
+                   AND LOWER(sender_email) = :email
+                 LIMIT 1'
+            );
+            $lookup->execute([
+                ':ticket' => $ticket,
+                ':email' => $email,
+            ]);
+            $row = $lookup->fetch();
+
+            if (!$row) {
+                sendJson(['ok' => false, 'error' => 'Pesan tidak ditemukan. Pastikan kode tiket dan email sesuai.'], 404);
+            }
+
+            sendJson(['ok' => true, 'data' => $row]);
+        }
+
         requireAdminAuth();
         $stmt = $pdo->query(
-            'SELECT id, sender_name, sender_email, message_body, channel, status, submitted_at
+            'SELECT id, ticket_code, sender_name, sender_email, message_body, channel, status,
+                    admin_reply, replied_at, replied_by, submitted_at
              FROM consultation_messages
              ORDER BY submitted_at DESC
              LIMIT 100'
@@ -46,14 +133,16 @@ try {
         $customerId = $customer ? (string) $customer['id'] : null;
 
         $id = generateUuidV4();
+        $ticketCode = generateTicketCode($pdo);
         $stmt = $pdo->prepare(
             'INSERT INTO consultation_messages
-                (id, customer_id, sender_name, sender_email, message_body, channel, status)
+                (id, ticket_code, customer_id, sender_name, sender_email, message_body, channel, status)
              VALUES
-                (:id, :customer_id, :sender_name, :sender_email, :message_body, :channel, :status)'
+                (:id, :ticket_code, :customer_id, :sender_name, :sender_email, :message_body, :channel, :status)'
         );
         $stmt->execute([
             ':id' => $id,
+            ':ticket_code' => $ticketCode,
             ':customer_id' => $customerId,
             ':sender_name' => $senderName,
             ':sender_email' => $senderEmail,
@@ -65,18 +154,21 @@ try {
         sendJson([
             'ok' => true,
             'id' => $id,
+            'ticket_code' => $ticketCode,
             'status' => 'Baru',
             'message' => 'Pesan konsultasi berhasil disimpan.',
         ], 201);
     }
 
-    // PATCH /messages.php -> Perbarui status tindak lanjut pesan (wajib X-Admin-Key)
+    // PATCH /messages.php -> Perbarui status dan/atau simpan balasan admin (wajib sesi admin / X-Admin-Key)
     if ($method === 'PATCH') {
-        requireAdminAuth();
+        $admin = requireAdminAuth();
         $body = readJsonBody();
 
         $id = cleanString($body['id'] ?? '', 36);
         $status = cleanString($body['status'] ?? '', 20);
+        $hasReplyField = array_key_exists('admin_reply', $body);
+        $adminReply = $hasReplyField ? cleanString($body['admin_reply'] ?? '', 2000) : '';
 
         if (!preg_match('/^[0-9a-fA-F\-]{36}$/', $id)) {
             sendJson(['ok' => false, 'error' => 'ID pesan tidak valid.'], 400);
@@ -85,12 +177,46 @@ try {
             sendJson(['ok' => false, 'error' => 'Status pesan tidak valid.'], 400);
         }
 
+        $checkStmt = $pdo->prepare('SELECT id FROM consultation_messages WHERE id = :id LIMIT 1');
+        $checkStmt->execute([':id' => $id]);
+        if (!$checkStmt->fetch()) {
+            sendJson(['ok' => false, 'error' => 'Pesan tidak ditemukan.'], 404);
+        }
+
+        if ($hasReplyField) {
+            $repliedBy = is_array($admin)
+                ? cleanString((string) ($admin['full_name'] ?? $admin['username'] ?? 'Admin LEMIGAS'), 120)
+                : 'Admin LEMIGAS';
+            $repliedAt = $adminReply !== '' ? date('Y-m-d H:i:s') : null;
+
+            $stmt = $pdo->prepare(
+                'UPDATE consultation_messages
+                 SET status = :status,
+                     admin_reply = :admin_reply,
+                     replied_at = :replied_at,
+                     replied_by = :replied_by
+                 WHERE id = :id'
+            );
+            $stmt->execute([
+                ':status' => $status,
+                ':admin_reply' => $adminReply !== '' ? $adminReply : null,
+                ':replied_at' => $repliedAt,
+                ':replied_by' => $adminReply !== '' ? $repliedBy : null,
+                ':id' => $id,
+            ]);
+
+            sendJson([
+                'ok' => true,
+                'id' => $id,
+                'status' => $status,
+                'admin_reply' => $adminReply !== '' ? $adminReply : null,
+                'replied_at' => $repliedAt,
+                'replied_by' => $adminReply !== '' ? $repliedBy : null,
+            ]);
+        }
+
         $stmt = $pdo->prepare('UPDATE consultation_messages SET status = :status WHERE id = :id');
         $stmt->execute([':status' => $status, ':id' => $id]);
-
-        if ($stmt->rowCount() === 0) {
-            sendJson(['ok' => false, 'error' => 'Pesan tidak ditemukan atau tidak ada perubahan.'], 404);
-        }
 
         sendJson(['ok' => true, 'id' => $id, 'status' => $status]);
     }
