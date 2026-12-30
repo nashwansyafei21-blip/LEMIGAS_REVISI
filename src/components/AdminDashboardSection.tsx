@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
+import { usePortalData } from '../context/PortalDataContext';
 import { NEWS_DATA, PUBLICATIONS_DATA, TARIFF_PARAMETERS } from '../data/lemigasData';
 import { NEWS_DATA_EN, PUBLICATIONS_DATA_EN, TARIFF_PARAMETERS_EN } from '../data/lemigasDataEn';
 import { NewsItem, PublicationItem, SampleTracking, TestParameter } from '../types';
@@ -177,6 +178,7 @@ function mapPhpMessages(rows: PhpAdminMessage[]): UnifiedMessage[] {
 
 export const AdminDashboardSection: React.FC = () => {
   const { lang } = useLanguage();
+  const { refreshPortalData } = usePortalData();
   const isEn = lang === 'EN';
   const { user, authReady, isAdmin, signInWithGoogle, signingIn, signOutUser } = useAuth();
 
@@ -593,6 +595,7 @@ export const AdminDashboardSection: React.FC = () => {
           ? `Tariff "${item.name}" saved to MySQL.`
           : `Tarif "${item.name}" berhasil disimpan ke MySQL.`
       );
+      void refreshPortalData();
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       showNotice(
@@ -683,6 +686,7 @@ export const AdminDashboardSection: React.FC = () => {
           ? `Tariff parameter "${created.id}" added to MySQL.`
           : `Parameter tarif "${created.id}" berhasil ditambahkan ke MySQL.`
       );
+      void refreshPortalData();
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       showNotice(
@@ -712,6 +716,7 @@ export const AdminDashboardSection: React.FC = () => {
           ? `Tariff "${parameterId}" deleted from MySQL.`
           : `Parameter tarif "${parameterId}" berhasil dihapus dari MySQL.`
       );
+      void refreshPortalData();
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       showNotice(

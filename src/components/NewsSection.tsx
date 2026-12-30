@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { 
   ArrowRight, 
   Calendar, 
@@ -10,33 +10,14 @@ import {
   Tag, 
   User 
 } from 'lucide-react';
-import { NEWS_DATA } from '../data/lemigasData';
-import { NEWS_DATA_EN } from '../data/lemigasDataEn';
 import { useLanguage } from '../context/LanguageContext';
+import { usePortalData } from '../context/PortalDataContext';
 import { NewsItem } from '../types';
-import { fetchPhpNews, isPhpApiEnabled } from '../utils/phpApiService';
 
 export const NewsSection: React.FC = () => {
   const { lang } = useLanguage();
   const isEn = lang === 'EN';
-  const [phpNews, setPhpNews] = useState<NewsItem[] | null>(null);
-
-  useEffect(() => {
-    if (!isPhpApiEnabled) return;
-    let active = true;
-    void fetchPhpNews()
-      .then((rows) => {
-        if (active && rows.length > 0) setPhpNews(rows);
-      })
-      .catch(() => {
-        // Fallback ke data bawaan jika API lokal belum aktif
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  const newsSource = phpNews && phpNews.length > 0 ? phpNews : (isEn ? NEWS_DATA_EN : NEWS_DATA);
+  const { news: newsSource } = usePortalData();
 
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');

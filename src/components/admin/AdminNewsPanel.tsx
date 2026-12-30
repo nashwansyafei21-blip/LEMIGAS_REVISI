@@ -18,6 +18,7 @@ import {
   updatePhpNewsAdmin,
 } from '../../utils/phpApiService';
 import { exportNewsCsv, exportNewsPdf } from '../../utils/exportReports';
+import { usePortalData } from '../../context/PortalDataContext';
 
 interface AdminNewsPanelProps {
   lang: 'ID' | 'EN';
@@ -58,6 +59,7 @@ export const AdminNewsPanel: React.FC<AdminNewsPanelProps> = ({
   showNotice,
 }) => {
   const isEn = lang === 'EN';
+  const { refreshPortalData } = usePortalData();
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<'all' | NewsItem['category']>('all');
   const [showForm, setShowForm] = useState(false);
@@ -169,6 +171,7 @@ export const AdminNewsPanel: React.FC<AdminNewsPanelProps> = ({
         );
       }
       closeForm();
+      void refreshPortalData();
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       showNotice(
@@ -191,6 +194,7 @@ export const AdminNewsPanel: React.FC<AdminNewsPanelProps> = ({
         'success',
         isEn ? 'News article deleted from MySQL.' : 'Artikel berita berhasil dihapus dari MySQL.'
       );
+      void refreshPortalData();
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       showNotice(

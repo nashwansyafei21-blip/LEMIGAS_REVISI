@@ -15,20 +15,15 @@ import {
 } from 'lucide-react';
 import {
   LABORATORIES_DATA,
-  MOCK_SAMPLES,
-  NEWS_DATA,
-  PUBLICATIONS_DATA,
-  TARIFF_PARAMETERS
+  MOCK_SAMPLES
 } from '../data/lemigasData';
 import {
   LABORATORIES_DATA_EN,
-  MOCK_SAMPLES_EN,
-  NEWS_DATA_EN,
-  PUBLICATIONS_DATA_EN,
-  TARIFF_PARAMETERS_EN
+  MOCK_SAMPLES_EN
 } from '../data/lemigasDataEn';
 import { NavigationTab } from '../types';
 import { useAuth } from '../context/AuthContext';
+import { usePortalData } from '../context/PortalDataContext';
 
 interface HeaderProps {
   currentTab: NavigationTab;
@@ -69,6 +64,7 @@ export const Header: React.FC<HeaderProps> = ({
   const [searchOpen, setSearchOpen] = useState(false);
   const [globalSearchQuery, setGlobalSearchQuery] = useState('');
   const { user, signingIn, signInWithGoogle, signOutUser } = useAuth();
+  const { tariffs: liveTariffs, news: liveNews, publications: livePublications } = usePortalData();
 
   const navItems: NavItem[] = [
     {
@@ -157,9 +153,9 @@ export const Header: React.FC<HeaderProps> = ({
     const isEn = lang === 'EN';
     const samples = isEn ? MOCK_SAMPLES_EN : MOCK_SAMPLES;
     const labs = isEn ? LABORATORIES_DATA_EN : LABORATORIES_DATA;
-    const tariffs = isEn ? TARIFF_PARAMETERS_EN : TARIFF_PARAMETERS;
-    const pubs = isEn ? PUBLICATIONS_DATA_EN : PUBLICATIONS_DATA;
-    const news = isEn ? NEWS_DATA_EN : NEWS_DATA;
+    const tariffs = liveTariffs;
+    const pubs = livePublications;
+    const news = liveNews;
 
     const results: LiveSearchResult[] = [];
 
@@ -321,7 +317,7 @@ export const Header: React.FC<HeaderProps> = ({
     });
 
     return results.slice(0, 7);
-  }, [globalSearchQuery, lang]);
+  }, [globalSearchQuery, lang, liveTariffs, livePublications, liveNews]);
 
   const handleGlobalSearch = (e: React.FormEvent) => {
     e.preventDefault();

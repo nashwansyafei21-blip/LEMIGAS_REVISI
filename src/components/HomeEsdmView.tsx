@@ -16,18 +16,15 @@ import {
 } from 'lucide-react';
 import {
   LABORATORIES_DATA,
-  LEMIGAS_INFO,
-  NEWS_DATA,
-  PUBLICATIONS_DATA
+  LEMIGAS_INFO
 } from '../data/lemigasData';
 import {
   LABORATORIES_DATA_EN,
-  LEMIGAS_INFO_EN,
-  NEWS_DATA_EN,
-  PUBLICATIONS_DATA_EN
+  LEMIGAS_INFO_EN
 } from '../data/lemigasDataEn';
 import { NavigationTab, NewsItem, PublicationItem, SampleTracking } from '../types';
 import { downloadPublicationPdf } from '../utils/pdfGenerator';
+import { usePortalData } from '../context/PortalDataContext';
 
 interface HomeEsdmViewProps {
   lang: 'ID' | 'EN';
@@ -75,11 +72,10 @@ export const HomeEsdmView: React.FC<HomeEsdmViewProps> = ({
   const [activeVideo, setActiveVideo] = useState<VideoItem | null>(null);
   const [selectedPaper, setSelectedPaper] = useState<PublicationItem | null>(null);
 
+  const { news: newsItems, publications: pubItems } = usePortalData();
   const isEn = lang === 'EN';
   const infoData = isEn ? LEMIGAS_INFO_EN : LEMIGAS_INFO;
-  const newsItems = isEn ? NEWS_DATA_EN : NEWS_DATA;
   const labItems = isEn ? LABORATORIES_DATA_EN : LABORATORIES_DATA;
-  const pubItems = isEn ? PUBLICATIONS_DATA_EN : PUBLICATIONS_DATA;
 
   const getNewsCatLabel = (cat: NewsItem['category']) => {
     if (!isEn) return cat;

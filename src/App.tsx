@@ -41,6 +41,7 @@ import { WhatsAppWidget } from './components/WhatsAppWidget';
 import { MOCK_SAMPLES } from './data/lemigasData';
 import { LanguageContext } from './context/LanguageContext';
 import { AuthProvider } from './context/AuthContext';
+import { PortalDataProvider } from './context/PortalDataContext';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import {
   LabDivision,
@@ -137,6 +138,7 @@ export default function App() {
     <ErrorBoundary>
       <AuthProvider>
         <LanguageContext.Provider value={{ lang, setLang }}>
+          <PortalDataProvider lang={lang}>
           <div className={`min-h-screen flex flex-col bg-slate-50 text-slate-800 transition-all ${fontClass}`}>
         {/* 1. Header with Government Topbar and Responsive Navbar */}
         <Header
@@ -475,6 +477,7 @@ export default function App() {
           onOpenTarifModal={handleOpenTarifModal}
         />
       </div>
+          </PortalDataProvider>
         </LanguageContext.Provider>
       </AuthProvider>
     </ErrorBoundary>

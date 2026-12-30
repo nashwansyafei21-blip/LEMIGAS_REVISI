@@ -21,6 +21,7 @@ import {
   exportPublicationsCsv,
   exportPublicationsPdf,
 } from '../../utils/exportReports';
+import { usePortalData } from '../../context/PortalDataContext';
 
 interface AdminPublicationsPanelProps {
   lang: 'ID' | 'EN';
@@ -53,6 +54,7 @@ export const AdminPublicationsPanel: React.FC<AdminPublicationsPanelProps> = ({
   showNotice,
 }) => {
   const isEn = lang === 'EN';
+  const { refreshPortalData } = usePortalData();
   const [search, setSearch] = useState('');
   const [journalFilter, setJournalFilter] = useState<'all' | PublicationItem['journal']>('all');
   const [showForm, setShowForm] = useState(false);
@@ -173,6 +175,7 @@ export const AdminPublicationsPanel: React.FC<AdminPublicationsPanelProps> = ({
         );
       }
       closeForm();
+      void refreshPortalData();
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       showNotice(
@@ -195,6 +198,7 @@ export const AdminPublicationsPanel: React.FC<AdminPublicationsPanelProps> = ({
         'success',
         isEn ? 'Publication deleted from MySQL.' : 'Publikasi ilmiah berhasil dihapus dari MySQL.'
       );
+      void refreshPortalData();
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       showNotice(

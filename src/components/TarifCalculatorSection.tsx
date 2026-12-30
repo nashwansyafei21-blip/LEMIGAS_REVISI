@@ -19,11 +19,9 @@ import {
   Sparkles, 
   Trash2 
 } from 'lucide-react';
-import { TARIFF_PARAMETERS } from '../data/lemigasData';
-import { TARIFF_PARAMETERS_EN } from '../data/lemigasDataEn';
 import { useLanguage } from '../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
-import { TestParameter } from '../types';
+import { usePortalData } from '../context/PortalDataContext';
 import { downloadQuotationPdf } from '../utils/pdfGenerator';
 import {
   SavedQuotation,
@@ -32,7 +30,6 @@ import {
   saveQuotation,
 } from '../utils/firestoreService';
 import {
-  fetchPhpTariffs,
   isPhpApiEnabled,
   savePhpQuotation,
 } from '../utils/phpApiService';
@@ -47,13 +44,7 @@ export const TarifCalculatorSection: React.FC<TarifCalculatorSectionProps> = ({
 }) => {
   const { lang } = useLanguage();
   const isEn = lang === 'EN';
-  const [phpTariffs, setPhpTariffs] = useState<TestParameter[]>([]);
-  const tariffsSource =
-    isPhpApiEnabled && phpTariffs.length > 0
-      ? phpTariffs
-      : isEn
-        ? TARIFF_PARAMETERS_EN
-        : TARIFF_PARAMETERS;
+  const { tariffs: tariffsSource } = usePortalData();
 
   const { user, authReady, isAdmin, signInWithGoogle } = useAuth();
 
@@ -65,23 +56,6 @@ export const TarifCalculatorSection: React.FC<TarifCalculatorSectionProps> = ({
   const [savedQuotations, setSavedQuotations] = useState<SavedQuotation[]>([]);
   const [savingQuote, setSavingQuote] = useState(false);
   const [quoteNotice, setQuoteNotice] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!isPhpApiEnabled) return;
-    let active = true;
-    fetchPhpTariffs()
-      .then((rows) => {
-        if (active && rows.length > 0) {
-          setPhpTariffs(rows);
-        }
-      })
-      .catch((err) => {
-        console.warn('Gagal memuat tarif dari PHP+MySQL:', err);
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
 
   useEffect(() => {
     if (isPhpApiEnabled || !authReady || !user) {
