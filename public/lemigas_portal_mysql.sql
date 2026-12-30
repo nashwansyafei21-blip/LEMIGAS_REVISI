@@ -344,14 +344,19 @@ CREATE TABLE `faqs` (
 
 CREATE TABLE `consultation_messages` (
   `id` CHAR(36) NOT NULL,
+  `ticket_code` VARCHAR(24) DEFAULT NULL,
   `customer_id` CHAR(36) DEFAULT NULL,
   `sender_name` VARCHAR(120) NOT NULL,
   `sender_email` VARCHAR(120) NOT NULL,
   `message_body` TEXT NOT NULL,
   `channel` ENUM('Web Form', 'WhatsApp') NOT NULL DEFAULT 'Web Form',
   `status` ENUM('Baru', 'Diproses', 'Selesai') NOT NULL DEFAULT 'Baru',
+  `admin_reply` TEXT DEFAULT NULL,
+  `replied_at` DATETIME DEFAULT NULL,
+  `replied_by` VARCHAR(120) DEFAULT NULL,
   `submitted_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_messages_ticket_code` (`ticket_code`),
   KEY `idx_consult_customer` (`customer_id`),
   KEY `idx_consult_status` (`status`),
   CONSTRAINT `fk_consult_customer`
@@ -692,6 +697,15 @@ CREATE TABLE IF NOT EXISTS `admin_login_attempts` (
   `attempted_at` DATETIME NOT NULL,
   PRIMARY KEY (`id`),
   KEY `idx_login_attempts_ip_time` (`ip_address`, `attempted_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `public_submission_attempts` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `ip_address` VARCHAR(45) NOT NULL,
+  `endpoint` VARCHAR(32) NOT NULL,
+  `created_at` DATETIME NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_pub_attempts_ip_ep_time` (`ip_address`, `endpoint`, `created_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============================================================================

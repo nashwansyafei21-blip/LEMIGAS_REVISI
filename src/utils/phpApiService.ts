@@ -148,6 +148,7 @@ export async function submitPhpConsultationMessage(input: {
   name: string;
   email: string;
   message: string;
+  website?: string;
 }): Promise<{ id: string; ticketCode: string; status: 'Baru' | 'Diproses' | 'Selesai' }> {
   const res = await fetch(`${PHP_API_URL}/messages.php`, {
     method: 'POST',
@@ -156,6 +157,7 @@ export async function submitPhpConsultationMessage(input: {
       sender_name: input.name,
       sender_email: input.email,
       message_body: input.message,
+      website: input.website || '',
     }),
   });
   const json = await res.json();
@@ -262,6 +264,8 @@ export interface PhpAuthStatus {
   user: PhpAdminUser | null;
 }
 
+export const COOKIE_SESSION_SENTINEL = '__cookie_session__';
+
 export function isPhpSessionToken(credential: string): boolean {
   return /^lmg_[a-f0-9]{64}$/.test(credential.trim());
 }
@@ -275,6 +279,9 @@ export function buildAdminHeaders(
     headers['Content-Type'] = 'application/json';
   }
   const clean = credential.trim();
+  if (clean === '' || clean === COOKIE_SESSION_SENTINEL) {
+    return headers;
+  }
   if (isPhpSessionToken(clean)) {
     headers['Authorization'] = `Bearer ${clean}`;
   } else {
@@ -300,7 +307,10 @@ export async function fetchPhpAuthStatus(token?: string | null): Promise<PhpAuth
   if (token && isPhpSessionToken(token)) {
     headers['Authorization'] = `Bearer ${token}`;
   }
-  const res = await fetch(`${PHP_API_URL}/auth.php?action=status`, { headers });
+  const res = await fetch(`${PHP_API_URL}/auth.php?action=status`, {
+    headers,
+    credentials: 'include',
+  });
   const json = await res.json();
   if (!res.ok || !json?.ok) {
     throw new Error(json?.error || `HTTP ${res.status}`);
@@ -327,6 +337,7 @@ export async function setupPhpFirstAdmin(input: {
   const res = await fetch(`${PHP_API_URL}/auth.php?action=setup`, {
     method: 'POST',
     headers,
+    credentials: 'include',
     body: JSON.stringify({
       username: input.username.trim(),
       full_name: input.fullName.trim(),
@@ -355,6 +366,7 @@ export async function loginPhpAdmin(
   const res = await fetch(`${PHP_API_URL}/auth.php?action=login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
     body: JSON.stringify({
       username: username.trim(),
       password,
@@ -374,11 +386,12 @@ export async function loginPhpAdmin(
 }
 
 export async function logoutPhpAdmin(credential: string): Promise<void> {
-  if (!isPhpApiEnabled || !isPhpSessionToken(credential)) return;
+  if (!isPhpApiEnabled) return;
   try {
     await fetch(`${PHP_API_URL}/auth.php?action=logout`, {
       method: 'POST',
       headers: buildAdminHeaders(credential),
+      credentials: 'include',
     });
   } catch {
     // Ignore network failures on client logout cleanup
@@ -394,6 +407,7 @@ export async function uploadPhpNewsImage(
   const res = await fetch(`${PHP_API_URL}/upload.php`, {
     method: 'POST',
     headers: buildAdminHeaders(credential, false),
+    credentials: 'include',
     body: formData,
   });
   const json = await res.json();
@@ -409,6 +423,7 @@ export async function uploadPhpNewsImage(
 export async function fetchPhpAdminSamples(adminKey: string): Promise<SampleTracking[]> {
   const res = await fetch(`${PHP_API_URL}/samples.php`, {
     headers: buildAdminHeaders(adminKey),
+    credentials: 'include',
   });
   const json = await res.json();
   if (!res.ok || !json?.ok || !Array.isArray(json.data)) {
@@ -433,6 +448,7 @@ export async function updatePhpSampleAdmin(
   const res = await fetch(`${PHP_API_URL}/samples.php`, {
     method: 'PATCH',
     headers: buildAdminHeaders(adminKey, true),
+    credentials: 'include',
     body: JSON.stringify({
       sample_code: input.sampleCode,
       status: input.status,
@@ -448,9 +464,28 @@ export async function updatePhpSampleAdmin(
   }
 }
 
+export async function deletePhpSampleAdmin(
+  adminKey: string,
+  sampleCode: string
+): Promise<void> {
+  const res = await fetch(
+    `${PHP_API_URL}/samples.php?sample_code=${encodeURIComponent(sampleCode)}`,
+    {
+      method: 'DELETE',
+      headers: buildAdminHeaders(adminKey),
+      credentials: 'include',
+    }
+  );
+  const json = await res.json();
+  if (!res.ok || !json?.ok) {
+    throw new Error(json?.error || `HTTP ${res.status}`);
+  }
+}
+
 export async function fetchPhpAdminMessages(adminKey: string): Promise<PhpAdminMessage[]> {
   const res = await fetch(`${PHP_API_URL}/messages.php`, {
     headers: buildAdminHeaders(adminKey),
+    credentials: 'include',
   });
   const json = await res.json();
   if (!res.ok || !json?.ok || !Array.isArray(json.data)) {
@@ -489,6 +524,7 @@ export async function updatePhpMessageAdmin(
   const res = await fetch(`${PHP_API_URL}/messages.php`, {
     method: 'PATCH',
     headers: buildAdminHeaders(adminKey, true),
+    credentials: 'include',
     body: JSON.stringify(payload),
   });
   const json = await res.json();
@@ -503,6 +539,24 @@ export async function updatePhpMessageAdmin(
   };
 }
 
+export async function deletePhpMessageAdmin(
+  adminKey: string,
+  id: string
+): Promise<void> {
+  const res = await fetch(
+    `${PHP_API_URL}/messages.php?id=${encodeURIComponent(id)}`,
+    {
+      method: 'DELETE',
+      headers: buildAdminHeaders(adminKey),
+      credentials: 'include',
+    }
+  );
+  const json = await res.json();
+  if (!res.ok || !json?.ok) {
+    throw new Error(json?.error || `HTTP ${res.status}`);
+  }
+}
+
 export async function updatePhpTariffAdmin(
   adminKey: string,
   input: {
@@ -514,6 +568,7 @@ export async function updatePhpTariffAdmin(
   const res = await fetch(`${PHP_API_URL}/tariffs.php`, {
     method: 'PATCH',
     headers: buildAdminHeaders(adminKey, true),
+    credentials: 'include',
     body: JSON.stringify({
       parameter_id: input.parameterId,
       price: input.price,
@@ -542,6 +597,7 @@ export async function createPhpTariffAdmin(
   const res = await fetch(`${PHP_API_URL}/tariffs.php`, {
     method: 'POST',
     headers: buildAdminHeaders(adminKey, true),
+    credentials: 'include',
     body: JSON.stringify({
       parameter_id: input.id,
       lab_id: input.labId || '',
@@ -578,6 +634,7 @@ export async function deletePhpTariffAdmin(
     {
       method: 'DELETE',
       headers: buildAdminHeaders(adminKey),
+      credentials: 'include',
     }
   );
   const json = await res.json();
@@ -622,6 +679,7 @@ export async function createPhpNewsAdmin(
   const res = await fetch(`${PHP_API_URL}/news.php`, {
     method: 'POST',
     headers: buildAdminHeaders(adminKey, true),
+    credentials: 'include',
     body: JSON.stringify({
       id: input.id || '',
       title: input.title,
@@ -659,6 +717,7 @@ export async function updatePhpNewsAdmin(
   const res = await fetch(`${PHP_API_URL}/news.php`, {
     method: 'PATCH',
     headers: buildAdminHeaders(adminKey, true),
+    credentials: 'include',
     body: JSON.stringify({
       id: input.id,
       title: input.title,
@@ -686,6 +745,7 @@ export async function deletePhpNewsAdmin(
     {
       method: 'DELETE',
       headers: buildAdminHeaders(adminKey),
+      credentials: 'include',
     }
   );
   const json = await res.json();
@@ -722,6 +782,7 @@ export async function createPhpPublicationAdmin(
   const res = await fetch(`${PHP_API_URL}/publications.php`, {
     method: 'POST',
     headers: buildAdminHeaders(adminKey, true),
+    credentials: 'include',
     body: JSON.stringify({
       id: input.id || '',
       title: input.title,
@@ -759,6 +820,7 @@ export async function updatePhpPublicationAdmin(
   const res = await fetch(`${PHP_API_URL}/publications.php`, {
     method: 'PATCH',
     headers: buildAdminHeaders(adminKey, true),
+    credentials: 'include',
     body: JSON.stringify({
       id: input.id,
       title: input.title,
@@ -785,6 +847,7 @@ export async function deletePhpPublicationAdmin(
     {
       method: 'DELETE',
       headers: buildAdminHeaders(adminKey),
+      credentials: 'include',
     }
   );
   const json = await res.json();

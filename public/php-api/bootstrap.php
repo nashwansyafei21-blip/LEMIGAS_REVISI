@@ -3,6 +3,46 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/config.php';
 
+const ADMIN_SESSION_COOKIE = 'lmg_admin_session';
+
+function getAllowedOrigins(): array
+{
+    $allowedRaw = envValue('ALLOWED_ORIGINS', 'http://localhost:3000,http://127.0.0.1:3000');
+    return array_values(array_filter(array_map('trim', explode(',', $allowedRaw))));
+}
+
+function isHttpsRequest(): bool
+{
+    $https = $_SERVER['HTTPS'] ?? '';
+    if (is_string($https) && $https !== '' && strtolower($https) !== 'off') {
+        return true;
+    }
+    $port = (string) ($_SERVER['SERVER_PORT'] ?? '');
+    return $port === '443';
+}
+
+function setAdminSessionCookie(string $token, int $expiresTimestamp): void
+{
+    setcookie(ADMIN_SESSION_COOKIE, $token, [
+        'expires' => $expiresTimestamp,
+        'path' => '/',
+        'secure' => isHttpsRequest(),
+        'httponly' => true,
+        'samesite' => 'Lax',
+    ]);
+}
+
+function clearAdminSessionCookie(): void
+{
+    setcookie(ADMIN_SESSION_COOKIE, '', [
+        'expires' => time() - 3600,
+        'path' => '/',
+        'secure' => isHttpsRequest(),
+        'httponly' => true,
+        'samesite' => 'Lax',
+    ]);
+}
+
 /**
  * Konfigurasi header keamanan dasar & CORS allowlist
  */
@@ -12,12 +52,12 @@ function applyApiHeaders(): void
     header('X-Content-Type-Options: nosniff');
     header('Referrer-Policy: no-referrer');
 
-    $allowedRaw = envValue('ALLOWED_ORIGINS', 'http://localhost:3000,http://127.0.0.1:3000');
-    $allowedList = array_filter(array_map('trim', explode(',', $allowedRaw)));
+    $allowedList = getAllowedOrigins();
     $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
 
     if ($origin !== '' && in_array($origin, $allowedList, true)) {
         header("Access-Control-Allow-Origin: {$origin}");
+        header('Access-Control-Allow-Credentials: true');
         header('Vary: Origin');
     }
 
@@ -143,11 +183,41 @@ function getBearerToken(): string
     return trim($m[1]);
 }
 
+function getSessionToken(): array
+{
+    $bearer = getBearerToken();
+    if ($bearer !== '') {
+        return ['token' => $bearer, 'source' => 'bearer'];
+    }
+    $cookieToken = $_COOKIE[ADMIN_SESSION_COOKIE] ?? '';
+    if (is_string($cookieToken) && trim($cookieToken) !== '') {
+        return ['token' => trim($cookieToken), 'source' => 'cookie'];
+    }
+    return ['token' => '', 'source' => 'none'];
+}
+
+function verifyCookieOriginIfMutating(): void
+{
+    $method = strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET');
+    if (!in_array($method, ['POST', 'PUT', 'PATCH', 'DELETE'], true)) {
+        return;
+    }
+    $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
+    if ($origin !== '' && !in_array($origin, getAllowedOrigins(), true)) {
+        sendJson(['ok' => false, 'error' => 'Origin request tidak diizinkan.'], 403);
+    }
+}
+
 function getAuthenticatedAdminSession(PDO $pdo): ?array
 {
-    $token = getBearerToken();
+    $session = getSessionToken();
+    $token = $session['token'];
     if ($token === '' || !preg_match('/^lmg_[a-f0-9]{64}$/', $token)) {
         return null;
+    }
+
+    if ($session['source'] === 'cookie') {
+        verifyCookieOriginIfMutating();
     }
 
     ensureAdminAuthSchema($pdo);
@@ -177,13 +247,13 @@ function getAuthenticatedAdminSession(PDO $pdo): ?array
 
 /**
  * Verifikasi akses admin:
- * 1) Utamakan sesi akun admin (Authorization: Bearer lmg_...)
+ * 1) Utamakan sesi akun admin (Authorization: Bearer lmg_... atau HttpOnly cookie)
  * 2) Tetap dukung fallback kunci server X-Admin-Key (constant-time hash_equals)
  */
 function requireAdminAuth(): ?array
 {
-    $bearer = getBearerToken();
-    if ($bearer !== '') {
+    $session = getSessionToken();
+    if ($session['token'] !== '') {
         try {
             $pdo = getDbConnection();
             $sessionUser = getAuthenticatedAdminSession($pdo);
@@ -193,6 +263,9 @@ function requireAdminAuth(): ?array
         } catch (Throwable $e) {
             error_log('LEMIGAS session auth error: ' . $e->getMessage());
             sendJson(['ok' => false, 'error' => 'Gagal memverifikasi sesi admin.'], 500);
+        }
+        if ($session['source'] === 'cookie') {
+            clearAdminSessionCookie();
         }
         sendJson(['ok' => false, 'error' => 'Sesi admin tidak valid atau sudah berakhir. Silakan login kembali.'], 401);
     }

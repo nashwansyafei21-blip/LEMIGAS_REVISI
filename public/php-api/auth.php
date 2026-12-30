@@ -48,7 +48,8 @@ function issueAdminSession(PDO $pdo, int $adminId): array
 
     $rawToken = 'lmg_' . bin2hex(random_bytes(32));
     $tokenHash = hash('sha256', $rawToken);
-    $expiresAt = date('Y-m-d H:i:s', time() + (SESSION_HOURS * 3600));
+    $expiresTs = time() + (SESSION_HOURS * 3600);
+    $expiresAt = date('Y-m-d H:i:s', $expiresTs);
 
     $stmt = $pdo->prepare(
         'INSERT INTO admin_sessions (token_hash, admin_id, expires_at, last_seen_at)
@@ -60,7 +61,7 @@ function issueAdminSession(PDO $pdo, int $adminId): array
         ':expires_at' => $expiresAt,
     ]);
 
-    return ['token' => $rawToken, 'expires_at' => $expiresAt];
+    return ['token' => $rawToken, 'expires_at' => $expiresAt, 'expires_ts' => $expiresTs];
 }
 
 try {
@@ -150,6 +151,7 @@ try {
         $adminId = (int) $pdo->lastInsertId();
         $session = issueAdminSession($pdo, $adminId);
         $pdo->commit();
+        setAdminSessionCookie($session['token'], $session['expires_ts']);
 
         sendJson([
             'ok' => true,
@@ -200,6 +202,7 @@ try {
 
         clearFailedAttempts($pdo, $ip);
         $session = issueAdminSession($pdo, (int) $user['id']);
+        setAdminSessionCookie($session['token'], $session['expires_ts']);
 
         sendJson([
             'ok' => true,
@@ -215,14 +218,16 @@ try {
         ]);
     }
 
-    // POST /auth.php?action=logout -> hapus sesi admin dari server
+    // POST /auth.php?action=logout -> hapus sesi admin dari server & bersihkan cookie
     if ($method === 'POST' && $action === 'logout') {
-        $token = getBearerToken();
+        $session = getSessionToken();
+        $token = $session['token'];
         if ($token !== '' && preg_match('/^lmg_[a-f0-9]{64}$/', $token)) {
             $tokenHash = hash('sha256', $token);
             $del = $pdo->prepare('DELETE FROM admin_sessions WHERE token_hash = :token_hash');
             $del->execute([':token_hash' => $tokenHash]);
         }
+        clearAdminSessionCookie();
         sendJson(['ok' => true]);
     }
 

@@ -44,6 +44,7 @@ export const PpidSection: React.FC = () => {
   const [feedbackName, setFeedbackName] = useState('');
   const [feedbackEmail, setFeedbackEmail] = useState('');
   const [feedbackMsg, setFeedbackMsg] = useState('');
+  const [feedbackWebsite, setFeedbackWebsite] = useState('');
   const [feedbackSubmitted, setFeedbackSubmitted] = useState(false);
   const [feedbackError, setFeedbackError] = useState<string | null>(null);
   const [submittingMsg, setSubmittingMsg] = useState(false);
@@ -89,6 +90,7 @@ export const PpidSection: React.FC = () => {
           name: feedbackName,
           email: feedbackEmail,
           message: feedbackMsg,
+          website: feedbackWebsite,
         });
         setSavedMessages((prev) => [
           {
@@ -109,6 +111,7 @@ export const PpidSection: React.FC = () => {
         setFeedbackName('');
         setFeedbackEmail('');
         setFeedbackMsg('');
+        setFeedbackWebsite('');
       } catch (err) {
         setFeedbackError(
           err instanceof Error
@@ -452,6 +455,19 @@ export const PpidSection: React.FC = () => {
                     {feedbackError}
                   </div>
                 )}
+
+                <div className="sr-only" aria-hidden="true">
+                  <label htmlFor="ppid-website-trap">Website</label>
+                  <input
+                    id="ppid-website-trap"
+                    type="text"
+                    name="website"
+                    tabIndex={-1}
+                    autoComplete="off"
+                    value={feedbackWebsite}
+                    onChange={(e) => setFeedbackWebsite(e.target.value)}
+                  />
+                </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>

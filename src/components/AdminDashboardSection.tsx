@@ -42,10 +42,13 @@ import {
   updateSampleAdmin,
 } from '../utils/firestoreService';
 import {
+  COOKIE_SESSION_SENTINEL,
   PhpAdminMessage,
   PhpAdminUser,
   PhpAuthStatus,
   createPhpTariffAdmin,
+  deletePhpMessageAdmin,
+  deletePhpSampleAdmin,
   deletePhpTariffAdmin,
   fetchPhpAdminMessages,
   fetchPhpAdminSamples,
@@ -376,9 +379,44 @@ export const AdminDashboardSection: React.FC = () => {
     let active = true;
     setCheckingPhpStatus(true);
     fetchPhpAuthStatus()
-      .then((status) => {
+      .then(async (status) => {
         if (!active) return;
         setPhpAuthStatus(status);
+        if (status.authenticated && status.user) {
+          setLoadingData(true);
+          try {
+            const [sampleRows, msgRows, tariffRows, newsRows, pubRows] = await Promise.all([
+              fetchPhpAdminSamples(COOKIE_SESSION_SENTINEL),
+              fetchPhpAdminMessages(COOKIE_SESSION_SENTINEL),
+              fetchPhpTariffs(),
+              fetchPhpNews().catch(() => NEWS_DATA),
+              fetchPhpPublications().catch(() => PUBLICATIONS_DATA),
+            ]);
+            if (!active) return;
+            setSamples(sampleRows);
+            setMessages(mapPhpMessages(msgRows));
+            setTariffs(tariffRows);
+            setNewsItems(newsRows);
+            setPublications(pubRows);
+            setTariffDrafts(
+              tariffRows.reduce<Record<string, TariffDraft>>((acc, item) => {
+                acc[item.id] = {
+                  price: String(item.price),
+                  durationDays: String(item.durationDays),
+                };
+                return acc;
+              }, {})
+            );
+            setCurrentPhpUser(status.user);
+            setActiveAdminKey(COOKIE_SESSION_SENTINEL);
+          } catch {
+            if (!active) return;
+            setCurrentPhpUser(null);
+            setActiveAdminKey(null);
+          } finally {
+            if (active) setLoadingData(false);
+          }
+        }
       })
       .catch(() => {
         if (!active) return;
@@ -640,10 +678,14 @@ export const AdminDashboardSection: React.FC = () => {
   };
 
   const handleDeleteSample = async (sampleCode: string) => {
-    if (isPhpApiEnabled) return;
     setSavingSampleCode(sampleCode);
     try {
-      await deleteSampleAdmin(sampleCode);
+      if (isPhpApiEnabled) {
+        if (!activeAdminKey) return;
+        await deletePhpSampleAdmin(activeAdminKey, sampleCode);
+      } else {
+        await deleteSampleAdmin(sampleCode);
+      }
       setSamples((prev) => prev.filter((item) => item.sampleCode !== sampleCode));
       setConfirmDeleteSample(null);
       showNotice(
@@ -753,10 +795,14 @@ export const AdminDashboardSection: React.FC = () => {
   };
 
   const handleDeleteMessage = async (messageId: string) => {
-    if (isPhpApiEnabled) return;
     setSavingMessageId(messageId);
     try {
-      await deleteMessageAdmin(messageId);
+      if (isPhpApiEnabled) {
+        if (!activeAdminKey) return;
+        await deletePhpMessageAdmin(activeAdminKey, messageId);
+      } else {
+        await deleteMessageAdmin(messageId);
+      }
       setMessages((prev) => prev.filter((m) => m.id !== messageId));
       setConfirmDeleteMessage(null);
       showNotice(
@@ -1747,35 +1793,34 @@ export const AdminDashboardSection: React.FC = () => {
                             >
                               {isEn ? 'Edit Status' : 'Ubah Status'}
                             </button>
-                            {!isPhpApiEnabled &&
-                              (isConfirmingDelete ? (
-                                <div className="flex items-center gap-1.5">
-                                  <button
-                                    type="button"
-                                    disabled={isSaving}
-                                    onClick={() => void handleDeleteSample(sample.sampleCode)}
-                                    className="px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer"
-                                  >
-                                    {isEn ? 'Confirm' : 'Ya, Hapus'}
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => setConfirmDeleteSample(null)}
-                                    className="px-2.5 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold cursor-pointer"
-                                  >
-                                    {isEn ? 'Cancel' : 'Batal'}
-                                  </button>
-                                </div>
-                              ) : (
+                            {isConfirmingDelete ? (
+                              <div className="flex items-center gap-1.5">
                                 <button
                                   type="button"
-                                  onClick={() => setConfirmDeleteSample(sample.sampleCode)}
-                                  aria-label={isEn ? 'Delete sample' : 'Hapus sampel'}
-                                  className="p-1.5 rounded-lg border border-rose-200 text-rose-700 hover:bg-rose-50 transition-colors cursor-pointer"
+                                  disabled={isSaving}
+                                  onClick={() => void handleDeleteSample(sample.sampleCode)}
+                                  className="px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer"
                                 >
-                                  <Trash2 className="w-4 h-4" />
+                                  {isEn ? 'Confirm' : 'Ya, Hapus'}
                                 </button>
-                              ))}
+                                <button
+                                  type="button"
+                                  onClick={() => setConfirmDeleteSample(null)}
+                                  className="px-2.5 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold cursor-pointer"
+                                >
+                                  {isEn ? 'Cancel' : 'Batal'}
+                                </button>
+                              </div>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteSample(sample.sampleCode)}
+                                aria-label={isEn ? 'Delete sample' : 'Hapus sampel'}
+                                className="p-1.5 rounded-lg border border-rose-200 text-rose-700 hover:bg-rose-50 transition-colors cursor-pointer"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            )}
                           </div>
                         )}
                       </div>
@@ -2063,35 +2108,34 @@ export const AdminDashboardSection: React.FC = () => {
                             ))}
                           </select>
 
-                          {!isPhpApiEnabled &&
-                            (isConfirmingDelete ? (
-                              <div className="flex items-center gap-1.5">
-                                <button
-                                  type="button"
-                                  disabled={isSaving}
-                                  onClick={() => void handleDeleteMessage(msgItem.id)}
-                                  className="px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer"
-                                >
-                                  {isEn ? 'Confirm' : 'Ya, Hapus'}
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => setConfirmDeleteMessage(null)}
-                                  className="px-2.5 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold cursor-pointer"
-                                >
-                                  {isEn ? 'Cancel' : 'Batal'}
-                                </button>
-                              </div>
-                            ) : (
+                          {isConfirmingDelete ? (
+                            <div className="flex items-center gap-1.5">
                               <button
                                 type="button"
-                                onClick={() => setConfirmDeleteMessage(msgItem.id)}
-                                aria-label={isEn ? 'Delete message' : 'Hapus pesan'}
-                                className="p-1.5 rounded-lg border border-rose-200 text-rose-700 hover:bg-rose-50 transition-colors cursor-pointer"
+                                disabled={isSaving}
+                                onClick={() => void handleDeleteMessage(msgItem.id)}
+                                className="px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer"
                               >
-                                <Trash2 className="w-4 h-4" />
+                                {isEn ? 'Confirm' : 'Ya, Hapus'}
                               </button>
-                            ))}
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteMessage(null)}
+                                className="px-2.5 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold cursor-pointer"
+                              >
+                                {isEn ? 'Cancel' : 'Batal'}
+                              </button>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteMessage(msgItem.id)}
+                              aria-label={isEn ? 'Delete message' : 'Hapus pesan'}
+                              className="p-1.5 rounded-lg border border-rose-200 text-rose-700 hover:bg-rose-50 transition-colors cursor-pointer"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          )}
                         </div>
                       </div>
 

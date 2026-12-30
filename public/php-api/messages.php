@@ -42,7 +42,51 @@ function ensureMessageReplySchema(PDO $pdo): void
         $pdo->exec('ALTER TABLE `consultation_messages` ADD COLUMN `replied_by` VARCHAR(120) DEFAULT NULL AFTER `replied_at`');
     }
 
+    $pdo->exec(
+        "CREATE TABLE IF NOT EXISTS `public_submission_attempts` (
+            `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+            `ip_address` VARCHAR(45) NOT NULL,
+            `endpoint` VARCHAR(32) NOT NULL,
+            `created_at` DATETIME NOT NULL,
+            PRIMARY KEY (`id`),
+            KEY `idx_pub_attempts_ip_ep_time` (`ip_address`, `endpoint`, `created_at`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    );
+
     $ready = true;
+}
+
+function checkMessageRateLimit(PDO $pdo, string $ip): void
+{
+    $pdo->exec('DELETE FROM public_submission_attempts WHERE created_at < DATE_SUB(NOW(), INTERVAL 1 DAY)');
+    $stmt = $pdo->prepare(
+        'SELECT COUNT(*) FROM public_submission_attempts
+         WHERE ip_address = :ip
+           AND endpoint = :endpoint
+           AND created_at > DATE_SUB(NOW(), INTERVAL 15 MINUTE)'
+    );
+    $stmt->execute([
+        ':ip' => $ip,
+        ':endpoint' => 'messages',
+    ]);
+    if ((int) $stmt->fetchColumn() >= 10) {
+        sendJson([
+            'ok' => false,
+            'error' => 'Terlalu banyak pengiriman pesan dalam waktu singkat. Silakan coba lagi beberapa menit kemudian.',
+        ], 429);
+    }
+}
+
+function recordMessageAttempt(PDO $pdo, string $ip): void
+{
+    $stmt = $pdo->prepare(
+        'INSERT INTO public_submission_attempts (ip_address, endpoint, created_at)
+         VALUES (:ip, :endpoint, NOW())'
+    );
+    $stmt->execute([
+        ':ip' => $ip,
+        ':endpoint' => 'messages',
+    ]);
 }
 
 function generateTicketCode(PDO $pdo): string
@@ -112,6 +156,21 @@ try {
     if ($method === 'POST') {
         $body = readJsonBody();
 
+        // Honeypot anti-spam: field tersembunyi harus kosong untuk pengguna manusia
+        $honeypot = trim((string) ($body['website'] ?? ''));
+        if ($honeypot !== '') {
+            sendJson([
+                'ok' => true,
+                'id' => generateUuidV4(),
+                'ticket_code' => '',
+                'status' => 'Baru',
+                'message' => 'Pesan konsultasi berhasil diterima.',
+            ], 201);
+        }
+
+        $clientIp = substr(trim((string) ($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0')), 0, 45);
+        checkMessageRateLimit($pdo, $clientIp);
+
         $senderName = cleanString($body['sender_name'] ?? '', 120);
         $senderEmail = cleanString($body['sender_email'] ?? '', 120);
         $messageBody = cleanString($body['message_body'] ?? '', 1500);
@@ -125,6 +184,7 @@ try {
         if (strlen($messageBody) < 5) {
             sendJson(['ok' => false, 'error' => 'Isi pesan minimal 5 karakter.'], 400);
         }
+        recordMessageAttempt($pdo, $clientIp);
 
         // Hubungkan otomatis dengan customer jika email sudah terdaftar
         $custStmt = $pdo->prepare('SELECT id FROM customers WHERE contact_email = :email LIMIT 1');
@@ -219,6 +279,28 @@ try {
         $stmt->execute([':status' => $status, ':id' => $id]);
 
         sendJson(['ok' => true, 'id' => $id, 'status' => $status]);
+    }
+
+    // DELETE /messages.php -> Hapus pesan konsultasi (wajib sesi admin / X-Admin-Key)
+    if ($method === 'DELETE') {
+        requireAdminAuth();
+        $id = cleanString($_GET['id'] ?? '', 36);
+        if ($id === '') {
+            $body = readJsonBody();
+            $id = cleanString($body['id'] ?? '', 36);
+        }
+
+        if (!preg_match('/^[0-9a-fA-F\-]{36}$/', $id)) {
+            sendJson(['ok' => false, 'error' => 'ID pesan tidak valid.'], 400);
+        }
+
+        $delStmt = $pdo->prepare('DELETE FROM consultation_messages WHERE id = :id');
+        $delStmt->execute([':id' => $id]);
+        if ($delStmt->rowCount() === 0) {
+            sendJson(['ok' => false, 'error' => 'Pesan tidak ditemukan.'], 404);
+        }
+
+        sendJson(['ok' => true, 'id' => $id]);
     }
 
     sendJson(['ok' => false, 'error' => 'Method tidak diizinkan.'], 405);

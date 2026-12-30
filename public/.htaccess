@@ -1,0 +1,29 @@
+# Konfigurasi Apache untuk SPA (Clean URLs) & keamanan dasar file sensitif
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /
+
+  # Jangan rewrite request ke file API PHP
+  RewriteRule ^php-api/ - [L]
+
+  # Izinkan file/folder asli (assets, images, videos, dll.)
+  RewriteCond %{REQUEST_FILENAME} -f [OR]
+  RewriteCond %{REQUEST_FILENAME} -d
+  RewriteRule ^ - [L]
+
+  # Arahkan semua route bersih (/pilt, /ppid, /admin, dll.) ke index.html
+  RewriteRule ^ index.html [L]
+</IfModule>
+
+# Blokir akses langsung dari browser ke dump SQL, environment, atau catatan internal
+<FilesMatch "^(\.env.*|.*\.sql|README\.md)$">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+  </IfModule>
+</FilesMatch>
+
+Options -Indexes

@@ -276,6 +276,36 @@ try {
         ]);
     }
 
+    // DELETE /samples.php -> Hapus permohonan sampel (wajib sesi admin / X-Admin-Key)
+    if ($method === 'DELETE') {
+        requireAdminAuth();
+        $code = strtoupper(cleanString($_GET['sample_code'] ?? '', 32));
+        if ($code === '') {
+            $body = readJsonBody();
+            $code = strtoupper(cleanString($body['sample_code'] ?? '', 32));
+        }
+
+        if (!preg_match('/^LMG-[A-Z0-9\-]{2,28}$/', $code)) {
+            sendJson(['ok' => false, 'error' => 'Nomor sampel tidak valid.'], 400);
+        }
+
+        $pdo->beginTransaction();
+        $delParams = $pdo->prepare('DELETE FROM test_request_parameters WHERE sample_code = :code');
+        $delParams->execute([':code' => $code]);
+        $delShu = $pdo->prepare('DELETE FROM shu_certificates WHERE sample_code = :code');
+        $delShu->execute([':code' => $code]);
+        $delReq = $pdo->prepare('DELETE FROM test_requests WHERE sample_code = :code');
+        $delReq->execute([':code' => $code]);
+
+        if ($delReq->rowCount() === 0) {
+            $pdo->rollBack();
+            sendJson(['ok' => false, 'error' => 'Sampel tidak ditemukan.'], 404);
+        }
+        $pdo->commit();
+
+        sendJson(['ok' => true, 'sample_code' => $code]);
+    }
+
     sendJson(['ok' => false, 'error' => 'Method tidak diizinkan.'], 405);
 } catch (Throwable $e) {
     if (isset($pdo) && $pdo instanceof PDO && $pdo->inTransaction()) {
